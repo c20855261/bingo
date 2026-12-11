@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>★賓★果★遊★戲★ v5</title>
-  <!-- PeerJS (免費 WebRTC P2P 連線) & QRCode.js -->
+  <title>★賓★果★遊★戲★ v8</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -12,12 +11,9 @@
       --bg: #f4f6f9;
       --card: #ffffff;
       --primary: #1a56db;
-      --primary-dark: #103b9c;
       --danger: #dc2626;
-      --danger-dark: #991b1b;
       --success: #16a34a;
       --gold: #f59e0b;
-      --gold-light: #fef3c7;
       --text: #111827;
       --muted: #6b7280;
       --border: #111827;
@@ -33,23 +29,30 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 32px;
+      padding-bottom: 36px;
     }
 
     header {
       background: #111827;
       color: #fff;
-      padding: 12px 16px;
+      padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       position: sticky;
       top: 0;
       z-index: 30;
     }
 
+    header .left-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     header .title {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 800;
       letter-spacing: 1px;
     }
@@ -59,7 +62,19 @@
       background: #374151;
       padding: 4px 8px;
       border-radius: 6px;
-      font-weight: 600;
+      font-weight: 700;
+    }
+
+    .fullscreen-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
     }
 
     .container {
@@ -71,14 +86,14 @@
     .panel {
       background: var(--card);
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px;
       margin-bottom: 12px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
 
     .panel h2 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
+      margin: 0 0 10px;
+      font-size: 1.02rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -90,8 +105,8 @@
       justify-content: center;
       width: 100%;
       min-height: 48px;
-      padding: 10px 16px;
-      font-size: 1rem;
+      padding: 10px 14px;
+      font-size: 0.98rem;
       font-weight: 700;
       border: none;
       border-radius: 12px;
@@ -118,6 +133,11 @@
       color: #fff;
     }
 
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
     .btn-outline {
       background: #fff;
       color: var(--text);
@@ -127,19 +147,13 @@
     .btn-sm {
       min-height: 38px;
       padding: 6px 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       width: auto;
     }
 
     .row-gap {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
 
@@ -151,7 +165,7 @@
 
     label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 700;
       margin-bottom: 4px;
       color: #374151;
@@ -170,7 +184,6 @@
       background: #fff;
     }
 
-    /* 分頁切換 (主持人可切換開獎機與自己的賓果卡) */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -194,107 +207,120 @@
       border-color: #111827;
     }
 
-    /* 抽獎機球籠視覺 (致敬原版 Flash 抽獎機) */
-    .machine-wrap {
+    /* 抽獎機與已開號碼並列/區分 */
+    .machine-and-drawn-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .machine-box {
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 10px;
+      background: #fafafa;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 8px 0;
+    }
+
+    .drawn-box {
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+      min-height: 250px;
     }
 
     .dome {
-      width: 210px;
-      height: 210px;
+      width: 150px;
+      height: 150px;
       border-radius: 50%;
-      border: 6px solid #9ca3af;
+      border: 5px solid #9ca3af;
       background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e5e7eb 75%, #d1d5db 100%);
       position: relative;
       overflow: hidden;
-      box-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.15), 0 4px 10px rgba(0, 0, 0, 0.1);
+      box-shadow: inset 0 5px 12px rgba(0, 0, 0, 0.14);
     }
 
     .dome-base {
-      width: 160px;
-      height: 26px;
+      width: 116px;
+      height: 20px;
       background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
-      border-radius: 6px 6px 14px 14px;
-      margin-top: -10px;
+      border-radius: 5px 5px 12px 12px;
+      margin-top: -8px;
       z-index: 2;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
     }
 
     .mini-ball {
       position: absolute;
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #fef3c7, #d97706);
       border: 1px solid #92400e;
-      font-size: 0.72rem;
+      font-size: 0.65rem;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #111827;
-      transition: transform 0.2s linear;
     }
 
     .dome.spinning .mini-ball {
-      animation: bounceSpin 0.35s infinite alternate ease-in-out;
+      animation: bounceSpin 0.32s infinite alternate ease-in-out;
     }
 
     @keyframes bounceSpin {
       0% { transform: translate(0, 0) rotate(0deg); }
-      50% { transform: translate(14px, -24px) rotate(180deg); }
-      100% { transform: translate(-14px, -10px) rotate(360deg); }
+      50% { transform: translate(10px, -18px) rotate(180deg); }
+      100% { transform: translate(-10px, -8px) rotate(360deg); }
     }
 
-    .latest-ball-box {
-      margin-top: 12px;
+    .latest-ball-row {
+      margin-top: 8px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
     .latest-ball {
-      width: 68px;
-      height: 68px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background: radial-gradient(circle at 32% 30%, #fffbeb 0%, #f59e0b 75%, #b45309 100%);
-      border: 3px solid #78350f;
+      border: 2.5px solid #78350f;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.85rem;
+      font-size: 1.4rem;
       font-weight: 900;
       color: #111827;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.45);
     }
 
-    /* 3D 圓形按鈕 (致敬原版藍色「抽獎」與紅色「清除記錄」) */
     .arcade-controls {
       display: flex;
       justify-content: center;
-      gap: 24px;
-      margin-top: 14px;
+      gap: 14px;
+      margin-top: 10px;
     }
 
     .arcade-btn {
-      width: 86px;
-      height: 86px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
-      border: 4px solid rgba(255, 255, 255, 0.4);
+      border: 3px solid rgba(255, 255, 255, 0.45);
       color: #fff;
-      font-size: 1.05rem;
+      font-size: 0.92rem;
       font-weight: 900;
-      line-height: 1.25;
+      line-height: 1.2;
       cursor: pointer;
-      box-shadow: 0 6px 0 #111827, 0 8px 16px rgba(0, 0, 0, 0.25);
-      transition: transform 0.08s ease;
+      box-shadow: 0 5px 0 #111827, 0 6px 12px rgba(0, 0, 0, 0.22);
     }
 
     .arcade-btn:active {
-      transform: translateY(4px);
+      transform: translateY(3px);
       box-shadow: 0 2px 0 #111827;
     }
 
@@ -311,14 +337,25 @@
       background: radial-gradient(circle at 35% 25%, #ef4444, #dc2626 70%, #7f1d1d);
     }
 
-    /* 賓果卡樣式 (致敬原版 ★賓★果★遊★戲★ 粗黑框大字) */
     .bingo-header-title {
       text-align: center;
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       font-weight: 900;
       letter-spacing: 3px;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
       color: #000;
+    }
+
+    .bingo-player-badge {
+      text-align: center;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 4px 10px;
+      margin-bottom: 8px;
     }
 
     .bingo-grid {
@@ -340,13 +377,29 @@
       color: #000;
       cursor: pointer;
       position: relative;
-      transition: background 0.15s ease, color 0.15s ease;
       min-height: 44px;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
+    /* 已開出但尚未點選：高亮提示等待玩家點擊 */
+    .bingo-cell.highlight-available {
+      background: #ffedd5;
+      color: #c2410c;
+      box-shadow: inset 0 0 0 3px #f97316;
+      animation: pulseGlow 1.1s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: inset 0 0 0 2px #f97316; }
+      to { box-shadow: inset 0 0 0 4px #ea580c; }
+    }
+
+    /* 玩家已點選標記 */
     .bingo-cell.marked {
       background: #fde047;
       color: #991b1b;
+      box-shadow: none;
+      animation: none;
     }
 
     .bingo-cell.marked::after {
@@ -364,7 +417,7 @@
     }
 
     .bingo-cell.shake {
-      animation: shakeCell 0.32s ease;
+      animation: shakeCell 0.3s ease;
       background: #fee2e2;
     }
 
@@ -374,24 +427,23 @@
       75% { transform: translateX(5px); }
     }
 
-    /* 已開出號碼區 */
     .drawn-list {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-height: 120px;
+      max-height: 190px;
       overflow-y: auto;
-      padding: 4px 0;
+      padding-top: 4px;
     }
 
     .drawn-chip {
-      min-width: 34px;
-      height: 34px;
+      min-width: 32px;
+      height: 32px;
       padding: 0 6px;
       border-radius: 50%;
       background: #e5e7eb;
       font-weight: 800;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -403,7 +455,23 @@
       border: 2px solid #92400e;
     }
 
-    /* QR Code 與分享區 */
+    .online-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .online-tag {
+      background: #eef2ff;
+      color: #1e40af;
+      border: 1px solid #c7d2fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
     .qr-box {
       display: flex;
       flex-direction: column;
@@ -421,23 +489,22 @@
       border-radius: 8px;
     }
 
-    /* Toast 防呆提示 */
     .toast {
       position: fixed;
       bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(17, 24, 39, 0.94);
+      background: rgba(17, 24, 39, 0.95);
       color: #fff;
-      padding: 10px 18px;
+      padding: 10px 16px;
       border-radius: 999px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       z-index: 99;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
-      max-width: 90vw;
+      max-width: 92vw;
       text-align: center;
     }
 
@@ -445,7 +512,6 @@
       opacity: 1;
     }
 
-    /* 獲勝彈窗 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -453,7 +519,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 60;
+      z-index: 70;
       padding: 16px;
     }
 
@@ -464,7 +530,7 @@
     .modal-card {
       background: #fff;
       border-radius: 16px;
-      padding: 22px;
+      padding: 20px;
       max-width: 360px;
       width: 100%;
       text-align: center;
@@ -491,27 +557,34 @@
 </head>
 <body>
   <header>
-    <div class="title">★賓★果★遊★戲★</div>
-    <div class="badge" id="versionBadge">v5</div>
+    <div class="left-group">
+      <div class="title">★賓★果★遊★戲★</div>
+      <div class="badge">v8</div>
+    </div>
+    <button class="fullscreen-btn" id="fullscreenBtn" type="button">全螢幕</button>
   </header>
 
   <div class="container">
-    <!-- 1. 登入/建立或加入房間畫面 -->
+    <!-- 1. 登入/建立或加入房間首頁 -->
     <div id="lobbyView" class="panel">
-      <h2>選擇遊玩身分</h2>
+      <h2>建立或加入房間</h2>
       <div class="row-gap">
         <div>
-          <label for="playerNameInput">你的暱稱</label>
-          <input type="text" id="playerNameInput" placeholder="輸入玩家名稱（例如：玩家1）" maxlength="12" />
+          <label for="playerNameInput">你的暱稱（必填）</label>
+          <input type="text" id="playerNameInput" placeholder="請輸入暱稱" maxlength="12" />
         </div>
 
-        <button class="btn btn-primary" id="createRoomBtn">建立房間（主持人＋抽獎機）</button>
+        <div style="border-top: 1px solid #e5e7eb; padding-top: 10px;">
+          <label for="hostPasswordInput">主持人房間密碼（預設 1111）</label>
+          <input type="text" id="hostPasswordInput" value="1111" maxlength="20" style="margin-bottom: 8px;" />
+          <button class="btn btn-primary" id="createRoomBtn" type="button">建立房間（主持人＋抽獎機）</button>
+        </div>
 
-        <div style="border-top: 1px solid #e5e7eb; padding-top: 12px; margin-top: 4px;">
-          <label for="joinRoomIdInput">加入現有房間（輸入房間代碼或掃描 QR Code）</label>
+        <div style="border-top: 1px solid #e5e7eb; padding-top: 10px;">
+          <label for="joinRoomIdInput">加入房間（六位數房間號或掃描 QR Code）</label>
           <div style="display: flex; gap: 8px;">
-            <input type="text" id="joinRoomIdInput" placeholder="貼上房間代碼" />
-            <button class="btn btn-success btn-sm" id="joinRoomBtn" style="min-width: 84px;">加入</button>
+            <input type="text" id="joinRoomIdInput" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="輸入6位數房號" />
+            <button class="btn btn-success btn-sm" id="joinRoomBtn" type="button" style="min-width: 84px;">加入</button>
           </div>
         </div>
       </div>
@@ -519,58 +592,82 @@
 
     <!-- 2. 遊戲主畫面 -->
     <div id="gameView" class="hidden">
-      <!-- 房間狀態列 -->
+      <!-- 房間資訊與在線朋友/籌碼 -->
       <div class="panel" style="padding: 12px 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-          <div style="font-size: 0.9rem; font-weight: 700;">
+          <div style="font-size: 0.9rem; font-weight: 800;">
             <span class="status-dot" id="connDot"></span>
             <span id="roleLabel">連線中...</span>
           </div>
-          <button class="btn btn-outline btn-sm" id="toggleShareBtn">邀請 / QR Code</button>
+          <button class="btn btn-outline btn-sm" id="toggleShareBtn" type="button">房號 / QR Code</button>
+        </div>
+
+        <!-- 主持人專屬：在線朋友人數、虛擬籌碼總額與玩家名稱清單 -->
+        <div id="hostStatsArea" class="hidden" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.92rem; font-weight: 800;">
+            <span>在線朋友：<span id="friendCountText">0</span> 人</span>
+            <span style="color: #b45309;">虛擬籌碼池：$<span id="chipPoolText">0</span></span>
+          </div>
+          <div class="online-tags" id="onlineNamesList">
+            <span style="font-size: 0.82rem; color: var(--muted);">目前尚無朋友加入</span>
+          </div>
         </div>
 
         <!-- 邀請分享折疊區 -->
         <div id="shareArea" class="qr-box hidden" style="margin-top: 10px;">
           <div id="qrcode"></div>
-          <div style="font-size: 0.85rem; font-weight: 700;">房間代碼：<span id="displayRoomId">---</span></div>
-          <button class="btn btn-primary btn-sm" id="copyLinkBtn" style="width: 100%;">複製加入連結（傳給朋友或開新分頁）</button>
-          <div style="font-size: 0.8rem; color: var(--muted);">目前在線人數：<span id="playerCount">1</span> 人</div>
+          <div style="font-size: 0.95rem; font-weight: 900;">六位數房號：<span id="displayRoomId">------</span></div>
+          <button class="btn btn-primary btn-sm" id="copyLinkBtn" type="button" style="width: 100%;">複製加入連結</button>
         </div>
       </div>
 
-      <!-- 主持人專屬分頁切換（可同時當開獎機與自己玩一張卡） -->
+      <!-- 主持人分頁切換 -->
       <div id="hostTabs" class="tabs hidden">
-        <button class="tab-btn active" data-tab="machineTab">開獎抽獎機</button>
-        <button class="tab-btn" data-tab="cardTab">我的賓果卡</button>
+        <button class="tab-btn active" data-tab="machineTab" type="button">開獎機與已開號碼</button>
+        <button class="tab-btn" data-tab="cardTab" type="button">我的賓果卡</button>
       </div>
 
-      <!-- 主持人：抽獎機與參數設定分頁 -->
+      <!-- 主持人：抽獎機＋已開號碼區分＋規則設定 -->
       <div id="machineTab" class="hidden">
         <div class="panel">
           <h2>
-            <span>抽獎開獎機</span>
-            <span style="font-size: 0.85rem; color: var(--muted);" id="remainInfo">剩餘 50 球</span>
+            <span>抽獎區與已開出號碼</span>
+            <span style="font-size: 0.84rem; color: var(--muted);" id="remainInfo">剩餘 50 球</span>
           </h2>
 
-          <div class="machine-wrap">
-            <div class="dome" id="ballDome"></div>
-            <div class="dome-base"></div>
+          <div class="machine-and-drawn-layout">
+            <!-- 左側：開獎抽獎機 -->
+            <div class="machine-box">
+              <div style="font-size: 0.8rem; font-weight: 800; color: #4b5563; margin-bottom: 4px;">【開獎機】</div>
+              <div class="dome" id="ballDome"></div>
+              <div class="dome-base"></div>
 
-            <div class="latest-ball-box">
-              <div style="font-size: 0.9rem; font-weight: 700; color: #374151;">最新開出：</div>
-              <div class="latest-ball" id="latestBall">-</div>
+              <div class="latest-ball-row">
+                <span style="font-size: 0.82rem; font-weight: 700;">最新：</span>
+                <div class="latest-ball" id="latestBall">-</div>
+              </div>
+
+              <div class="arcade-controls">
+                <button class="arcade-btn arcade-blue" id="drawBtn" type="button">抽獎</button>
+                <button class="arcade-btn arcade-red" id="resetGameBtn" type="button">開新局</button>
+              </div>
             </div>
 
-            <div class="arcade-controls">
-              <button class="arcade-btn arcade-blue" id="drawBtn">抽獎</button>
-              <button class="arcade-btn arcade-red" id="resetGameBtn">開新局<br><span style="font-size:0.75rem;font-weight:600;">(推播盤面)</span></button>
+            <!-- 右側：已開出號碼區 -->
+            <div class="drawn-box">
+              <div style="font-size: 0.8rem; font-weight: 800; color: #4b5563; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px;">
+                【已開出號碼】（<span id="drawnCount">0</span>）
+              </div>
+              <div id="drawnList" class="drawn-list">
+                <span style="font-size: 0.82rem; color: var(--muted);">尚未開出</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 主持人規則設定區 -->
+        <!-- 主持人規則設定區（預設連線數 1、球數 50） -->
         <div class="panel">
-          <h2>房間規則設定（按「開新局」生效並推播）</h2>
+          <h2>房間參數（按「開新局」生效並推播）</h2>
           <div class="grid-3">
             <div>
               <label for="maxNumInput">結束數字 (1~N)</label>
@@ -587,40 +684,38 @@
             </div>
             <div>
               <label for="targetLinesInput">獲勝連線數</label>
-              <input type="number" id="targetLinesInput" value="3" min="1" max="14" />
+              <input type="number" id="targetLinesInput" value="1" min="1" max="14" />
             </div>
-          </div>
-          <div style="margin-top: 8px; font-size: 0.8rem; color: var(--muted);">
-            * 結束數字必須大於等於盤面總格數（例如 5×5 至少需 25）。
           </div>
         </div>
       </div>
 
-      <!-- 玩家（含主持人自己的卡）：賓果卡分頁 -->
+      <!-- 賓果卡分頁 -->
       <div id="cardTab" class="hidden">
         <div class="panel">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.88rem; font-weight: 700;">
-            <span id="ruleSummary">範圍 1~50 ｜ 目標 3 條線</span>
-            <span id="lineProgress" style="color: var(--primary);">目前：0 / 3 線</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.85rem; font-weight: 700;">
+            <span id="ruleSummary">範圍 1~50 ｜ 目標 1 條線</span>
+            <span id="lineProgress" style="color: var(--primary);">目前：0 / 1 線</span>
           </div>
 
           <div class="bingo-header-title">★賓★果★遊★戲★</div>
+          <div class="bingo-player-badge" id="cardIdentityLabel">玩家身分：---</div>
           <div id="bingoGrid" class="bingo-grid"></div>
 
-          <div style="margin-top: 10px; font-size: 0.82rem; color: var(--muted); text-align: center;">
-            點擊格子劃記（僅已開出的號碼可點亮）
+          <div style="margin-top: 8px; font-size: 0.8rem; color: var(--muted); text-align: center;">
+            橘框發光＝已開出未點選 ｜ 紅圈黃底＝已點選 ｜ 需手動點滿連線才算中獎
           </div>
         </div>
-      </div>
 
-      <!-- 共用：已開出號碼紀錄區 -->
-      <div class="panel">
-        <h2>
-          <span>已開出號碼（<span id="drawnCount">0</span>）</span>
-          <span style="font-size: 0.82rem; color: var(--muted);">最新開獎：<strong id="miniLatest">-</strong></span>
-        </h2>
-        <div id="drawnList" class="drawn-list">
-          <span style="font-size: 0.85rem; color: var(--muted);">尚未開出任何號碼</span>
+        <!-- 玩家端也顯示已開出號碼區 -->
+        <div id="guestDrawnPanel" class="panel hidden">
+          <h2>
+            <span>已開出號碼（<span id="guestDrawnCount">0</span>）</span>
+            <span style="font-size: 0.84rem; color: #b45309;">最新：<strong id="guestLatestNum">-</strong></span>
+          </h2>
+          <div id="guestDrawnList" class="drawn-list">
+            <span style="font-size: 0.82rem; color: var(--muted);">尚未開出</span>
+          </div>
         </div>
       </div>
     </div>
@@ -629,50 +724,63 @@
   <!-- 防呆 Toast -->
   <div id="toast" class="toast"></div>
 
-  <!-- 賓果獲勝公告彈窗 -->
+  <!-- 獲勝公告彈窗 -->
   <div id="winModal" class="modal-backdrop">
     <div class="modal-card">
       <div style="font-size: 2.2rem; margin-bottom: 6px;">🎉 BINGO！</div>
-      <h3 id="winTitle" style="margin: 0 0 8px; font-size: 1.25rem;">恭喜達成連線！</h3>
+      <h3 id="winTitle" style="margin: 0 0 8px; font-size: 1.25rem;">連線成功！</h3>
       <p id="winDesc" style="margin: 0 0 16px; color: #374151; font-size: 0.95rem;"></p>
-      <button class="btn btn-primary" id="closeWinModalBtn">知道了</button>
+      <button class="btn btn-primary" id="closeWinModalBtn" type="button">知道了</button>
+    </div>
+  </div>
+
+  <!-- 開新局二次確認彈窗 -->
+  <div id="confirmResetModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin: 0 0 8px; font-size: 1.2rem; color: var(--danger);">確定要開新局嗎？</h3>
+      <p style="margin: 0 0 16px; color: #374151; font-size: 0.92rem;">
+        將清空目前開獎紀錄，並推播新盤面給所有已連線玩家。
+      </p>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button class="btn btn-outline" id="cancelResetBtn" type="button">取消</button>
+        <button class="btn btn-danger" id="confirmResetBtn" type="button">確定開新局</button>
+      </div>
     </div>
   </div>
 
   <script>
     (() => {
-      const APP_VERSION = "v5";
+      const STORAGE_KEY = "FLUSH_BINGO_STATE_V8";
 
-      // 狀態管理
       const state = {
         role: null, // 'host' | 'guest'
         peer: null,
         roomId: "",
+        roomPassword: "",
         playerName: "",
-        connections: [], // host 儲存所有 guest conn
-        hostConn: null,  // guest 儲存連向 host 的 conn
-        players: {},     // { peerId: name }
+        connections: [],
+        hostConn: null,
+        guestsMap: {}, // { guestPeerId: guestName } (不含主持人)
 
-        // 遊戲規則與局狀態（由 host 權威維護）
         roundId: 1,
         maxNum: 50,
         gridSize: 5,
-        targetLines: 3,
+        targetLines: 1,
         drawnNumbers: [],
-        winnerAnnounced: false,
+        drawExhaustedNoWin: false,
 
-        // 本地卡片狀態
         cardNumbers: [],
-        markedSet: new Set(),
-        winCells: new Set(),
-        hasWonLocal: false
+        markedIndices: [],
+        winIndices: [],
+        hasWonThisRound: false
       };
 
-      // DOM 參照
       const el = {
+        fullscreenBtn: document.getElementById("fullscreenBtn"),
         lobbyView: document.getElementById("lobbyView"),
         gameView: document.getElementById("gameView"),
         playerNameInput: document.getElementById("playerNameInput"),
+        hostPasswordInput: document.getElementById("hostPasswordInput"),
         createRoomBtn: document.getElementById("createRoomBtn"),
         joinRoomIdInput: document.getElementById("joinRoomIdInput"),
         joinRoomBtn: document.getElementById("joinRoomBtn"),
@@ -684,7 +792,11 @@
         qrcode: document.getElementById("qrcode"),
         displayRoomId: document.getElementById("displayRoomId"),
         copyLinkBtn: document.getElementById("copyLinkBtn"),
-        playerCount: document.getElementById("playerCount"),
+
+        hostStatsArea: document.getElementById("hostStatsArea"),
+        friendCountText: document.getElementById("friendCountText"),
+        chipPoolText: document.getElementById("chipPoolText"),
+        onlineNamesList: document.getElementById("onlineNamesList"),
 
         hostTabs: document.getElementById("hostTabs"),
         machineTab: document.getElementById("machineTab"),
@@ -702,30 +814,59 @@
 
         ruleSummary: document.getElementById("ruleSummary"),
         lineProgress: document.getElementById("lineProgress"),
+        cardIdentityLabel: document.getElementById("cardIdentityLabel"),
         bingoGrid: document.getElementById("bingoGrid"),
 
         drawnCount: document.getElementById("drawnCount"),
-        miniLatest: document.getElementById("miniLatest"),
         drawnList: document.getElementById("drawnList"),
+        guestDrawnPanel: document.getElementById("guestDrawnPanel"),
+        guestDrawnCount: document.getElementById("guestDrawnCount"),
+        guestLatestNum: document.getElementById("guestLatestNum"),
+        guestDrawnList: document.getElementById("guestDrawnList"),
 
         toast: document.getElementById("toast"),
         winModal: document.getElementById("winModal"),
         winTitle: document.getElementById("winTitle"),
         winDesc: document.getElementById("winDesc"),
-        closeWinModalBtn: document.getElementById("closeWinModalBtn")
+        closeWinModalBtn: document.getElementById("closeWinModalBtn"),
+
+        confirmResetModal: document.getElementById("confirmResetModal"),
+        cancelResetBtn: document.getElementById("cancelResetBtn"),
+        confirmResetBtn: document.getElementById("confirmResetBtn")
       };
 
-      // 工具函式
       let toastTimer = null;
       function showToast(msg) {
         el.toast.textContent = msg;
         el.toast.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2200);
+        toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2600);
       }
 
-      function generateShortId() {
-        return "bg-" + Math.random().toString(36).substring(2, 8);
+      function saveSessionState() {
+        if (!state.role || !state.roomId) return;
+        const snapshot = {
+          role: state.role,
+          roomId: state.roomId,
+          roomPassword: state.roomPassword,
+          playerName: state.playerName,
+          guestsMap: state.guestsMap,
+          roundId: state.roundId,
+          maxNum: state.maxNum,
+          gridSize: state.gridSize,
+          targetLines: state.targetLines,
+          drawnNumbers: state.drawnNumbers,
+          drawExhaustedNoWin: state.drawExhaustedNoWin,
+          cardNumbers: state.cardNumbers,
+          markedIndices: state.markedIndices,
+          winIndices: state.winIndices,
+          hasWonThisRound: state.hasWonThisRound
+        };
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      }
+
+      function generateSixDigitRoomId() {
+        return String(Math.floor(100000 + Math.random() * 900000));
       }
 
       function getJoinUrl(roomId) {
@@ -743,141 +884,107 @@
         return copy;
       }
 
-      // 產生本地不重複賓果卡
       function generateLocalCard() {
-        const totalCells = state.gridSize * state.gridSize;
+        const total = state.gridSize * state.gridSize;
         const pool = [];
-        for (let n = 1; n <= state.maxNum; n++) {
-          pool.push(n);
-        }
-        const picked = shuffleArray(pool).slice(0, totalCells);
-        state.cardNumbers = picked;
-        state.markedSet = new Set();
-        state.winCells = new Set();
-        state.hasWonLocal = false;
+        for (let n = 1; n <= state.maxNum; n++) pool.push(n);
+        state.cardNumbers = shuffleArray(pool).slice(0, total);
+        state.markedIndices = [];
+        state.winIndices = [];
+        state.hasWonThisRound = false;
+        saveSessionState();
         renderCard();
       }
 
-      // 渲染球籠內裝飾球
       function renderDomeBalls() {
         el.ballDome.innerHTML = "";
-        const sampleCount = Math.min(state.maxNum, 28);
-        for (let i = 1; i <= sampleCount; i++) {
+        const sample = Math.min(state.maxNum, 24);
+        for (let i = 1; i <= sample; i++) {
           const b = document.createElement("div");
           b.className = "mini-ball";
           b.textContent = i;
           const angle = Math.random() * Math.PI * 2;
-          const radius = Math.random() * 72;
-          const x = 91 + Math.cos(angle) * radius;
-          const y = 95 + Math.sin(angle) * radius;
-          b.style.left = `${x}px`;
-          b.style.top = `${y}px`;
-          b.style.animationDelay = `${(Math.random() * 0.3).toFixed(2)}s`;
+          const radius = Math.random() * 50;
+          b.style.left = `${64 + Math.cos(angle) * radius}px`;
+          b.style.top = `${64 + Math.sin(angle) * radius}px`;
           el.ballDome.appendChild(b);
         }
       }
 
-      // 渲染賓果盤面
-      function renderCard() {
-        const size = state.gridSize;
-        el.bingoGrid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-        el.bingoGrid.innerHTML = "";
-
-        const fontSize = size <= 3 ? "2rem" : size === 4 ? "1.65rem" : size === 5 ? "1.4rem" : "1.15rem";
-
-        state.cardNumbers.forEach((num, idx) => {
-          const cell = document.createElement("div");
-          cell.className = "bingo-cell";
-          cell.style.fontSize = fontSize;
-          cell.textContent = num;
-
-          if (state.markedSet.has(idx)) {
-            cell.classList.add("marked");
-          }
-          if (state.winCells.has(idx)) {
-            cell.classList.add("line-win");
-          }
-
-          cell.addEventListener("click", () => handleCellClick(idx, num, cell));
-          el.bingoGrid.appendChild(cell);
+      function renderShareQR(roomId) {
+        el.displayRoomId.textContent = roomId;
+        el.qrcode.innerHTML = "";
+        new QRCode(el.qrcode, {
+          text: getJoinUrl(roomId),
+          width: 140,
+          height: 140,
+          correctLevel: QRCode.CorrectLevel.M
         });
-
-        updateLineProgress();
       }
 
-      // 手動點擊格子標記（含防呆驗證）
-      function handleCellClick(idx, num, cellEl) {
-        if (!state.drawnNumbers.includes(num)) {
-          cellEl.classList.remove("shake");
-          void cellEl.offsetWidth;
-          cellEl.classList.add("shake");
-          showToast(`號碼 ${num} 尚未開出，無法標記！`);
+      function updateHostStats() {
+        if (state.role !== "host") return;
+        const friendNames = Object.values(state.guestsMap);
+        const count = friendNames.length;
+        const chips = count * 100;
+        el.friendCountText.textContent = count;
+        el.chipPoolText.textContent = chips;
+
+        if (count === 0) {
+          el.onlineNamesList.innerHTML = `<span style="font-size: 0.82rem; color: var(--muted);">目前尚無朋友加入</span>`;
+        } else {
+          el.onlineNamesList.innerHTML = "";
+          friendNames.forEach((n) => {
+            const tag = document.createElement("span");
+            tag.className = "online-tag";
+            tag.textContent = n;
+            el.onlineNamesList.appendChild(tag);
+          });
+        }
+        saveSessionState();
+      }
+
+      function renderDrawnChips(containerEl, drawn) {
+        if (!drawn || drawn.length === 0) {
+          containerEl.innerHTML = `<span style="font-size: 0.82rem; color: var(--muted);">尚未開出</span>`;
           return;
         }
-
-        if (state.markedSet.has(idx)) {
-          state.markedSet.delete(idx);
-        } else {
-          state.markedSet.add(idx);
-          if (navigator.vibrate) navigator.vibrate(30);
-        }
-
-        checkLinesAndRender();
-      }
-
-      // 計算橫、直、斜連線數
-      function checkLinesAndRender() {
-        const size = state.gridSize;
-        const lines = [];
-
-        // 橫線
-        for (let r = 0; r < size; r++) {
-          const row = [];
-          for (let c = 0; c < size; c++) row.push(r * size + c);
-          lines.push(row);
-        }
-
-        // 直線
-        for (let c = 0; c < size; c++) {
-          const col = [];
-          for (let r = 0; r < size; r++) col.push(r * size + c);
-          lines.push(col);
-        }
-
-        // 兩條斜線
-        const diag1 = [];
-        const diag2 = [];
-        for (let i = 0; i < size; i++) {
-          diag1.push(i * size + i);
-          diag2.push(i * size + (size - 1 - i));
-        }
-        lines.push(diag1, diag2);
-
-        let completedCount = 0;
-        const winCellIndices = new Set();
-
-        lines.forEach((line) => {
-          const isComplete = line.every((idx) => state.markedSet.has(idx));
-          if (isComplete) {
-            completedCount++;
-            line.forEach((idx) => winCellIndices.add(idx));
-          }
+        containerEl.innerHTML = "";
+        drawn.forEach((num, idx) => {
+          const chip = document.createElement("span");
+          chip.className = "drawn-chip" + (idx === drawn.length - 1 ? " is-last" : "");
+          chip.textContent = num;
+          containerEl.appendChild(chip);
         });
-
-        state.winCells = winCellIndices;
-        renderCard();
-        el.lineProgress.textContent = `目前：${completedCount} / ${state.targetLines} 線`;
-
-        if (completedCount >= state.targetLines && !state.hasWonLocal) {
-          state.hasWonLocal = true;
-          announceWin(state.playerName, completedCount);
-        }
+        containerEl.scrollTop = containerEl.scrollHeight;
       }
 
-      function updateLineProgress() {
-        const size = state.gridSize;
-        let completedCount = 0;
-        // 簡算目前連線數顯示
+      function renderGameUI() {
+        const drawn = state.drawnNumbers;
+        const last = drawn.length > 0 ? drawn[drawn.length - 1] : "-";
+
+        el.latestBall.textContent = last;
+        el.drawnCount.textContent = drawn.length;
+        el.remainInfo.textContent = `剩餘 ${Math.max(0, state.maxNum - drawn.length)} 球`;
+        el.ruleSummary.textContent = `範圍 1~${state.maxNum} ｜ ${state.gridSize}×${state.gridSize} ｜ 目標 ${state.targetLines} 條線`;
+
+        renderDrawnChips(el.drawnList, drawn);
+
+        if (state.role === "guest") {
+          el.guestDrawnPanel.classList.remove("hidden");
+          el.guestDrawnCount.textContent = drawn.length;
+          el.guestLatestNum.textContent = last;
+          renderDrawnChips(el.guestDrawnList, drawn);
+        }
+
+        if (state.role === "host") {
+          el.drawBtn.disabled = state.drawExhaustedNoWin || drawn.length >= state.maxNum;
+        }
+
+        renderCard();
+      }
+
+      function getAllLines(size) {
         const lines = [];
         for (let r = 0; r < size; r++) {
           lines.push(Array.from({ length: size }, (_, c) => r * size + c));
@@ -887,82 +994,118 @@
         }
         lines.push(Array.from({ length: size }, (_, i) => i * size + i));
         lines.push(Array.from({ length: size }, (_, i) => i * size + (size - 1 - i)));
-
-        lines.forEach((line) => {
-          if (line.every((idx) => state.markedSet.has(idx))) completedCount++;
-        });
-        el.lineProgress.textContent = `目前：${completedCount} / ${state.targetLines} 線`;
+        return lines;
       }
 
-      // 推播/顯示獲勝
-      function announceWin(winnerName, linesCount) {
-        const payload = {
-          type: "WINNER",
-          winnerName,
-          linesCount
-        };
-        if (state.role === "host") {
-          broadcastToGuests(payload);
-          openWinModal(winnerName, linesCount);
-        } else if (state.hostConn && state.hostConn.open) {
-          state.hostConn.send(payload);
-          openWinModal(winnerName, linesCount);
+      function evaluateLines(markedArray) {
+        const markedSet = new Set(markedArray);
+        const lines = getAllLines(state.gridSize);
+        let completedLines = 0;
+        const winSet = new Set();
+
+        lines.forEach((line) => {
+          if (line.every((idx) => markedSet.has(idx))) {
+            completedLines++;
+            line.forEach((idx) => winSet.add(idx));
+          }
+        });
+
+        return { completedLines, winIndices: Array.from(winSet) };
+      }
+
+      function renderCard() {
+        if (!state.cardNumbers || state.cardNumbers.length === 0) return;
+        const size = state.gridSize;
+        const markedSet = new Set(state.markedIndices);
+        const winSet = new Set(state.winIndices);
+        const drawnSet = new Set(state.drawnNumbers);
+
+        const roleText = state.role === "host" ? "主持人" : "玩家";
+        el.cardIdentityLabel.textContent = `${roleText}：${state.playerName}`;
+
+        const evalRes = evaluateLines(state.markedIndices);
+        el.lineProgress.textContent = `目前：${evalRes.completedLines} / ${state.targetLines} 線`;
+
+        el.bingoGrid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+        el.bingoGrid.innerHTML = "";
+        const fontSize = size <= 3 ? "2rem" : size === 4 ? "1.65rem" : size === 5 ? "1.38rem" : "1.12rem";
+
+        state.cardNumbers.forEach((num, idx) => {
+          const cell = document.createElement("div");
+          cell.className = "bingo-cell";
+          cell.style.fontSize = fontSize;
+          cell.textContent = num;
+
+          const isMarked = markedSet.has(idx);
+          const isDrawn = drawnSet.has(num);
+
+          if (isMarked) {
+            cell.classList.add("marked");
+          } else if (isDrawn) {
+            // 已開出號碼中、尚未點選的格子做高亮提示
+            cell.classList.add("highlight-available");
+          }
+
+          if (winSet.has(idx)) {
+            cell.classList.add("line-win");
+          }
+
+          cell.addEventListener("click", () => handleCellClick(idx, num, cell));
+          el.bingoGrid.appendChild(cell);
+        });
+      }
+
+      function handleCellClick(idx, num, cellEl) {
+        if (!state.drawnNumbers.includes(num)) {
+          cellEl.classList.remove("shake");
+          void cellEl.offsetWidth;
+          cellEl.classList.add("shake");
+          showToast(`號碼 ${num} 尚未開出，無法點選！`);
+          return;
+        }
+
+        const set = new Set(state.markedIndices);
+        if (set.has(idx)) {
+          set.delete(idx);
+        } else {
+          set.add(idx);
+          if (navigator.vibrate) navigator.vibrate(25);
+        }
+
+        state.markedIndices = Array.from(set);
+        const evalRes = evaluateLines(state.markedIndices);
+        state.winIndices = evalRes.winIndices;
+        saveSessionState();
+        renderCard();
+
+        // 必須由玩家自己點選把連線點滿，才算連線成功並跳出中獎通知
+        if (evalRes.completedLines >= state.targetLines && !state.hasWonThisRound) {
+          state.hasWonThisRound = true;
+          saveSessionState();
+          const winPayload = {
+            type: "WINNER",
+            winnerName: state.playerName,
+            linesCount: evalRes.completedLines
+          };
+          if (state.role === "host") {
+            broadcastToGuests(winPayload);
+            openWinModal(state.playerName, evalRes.completedLines);
+          } else if (state.hostConn && state.hostConn.open) {
+            state.hostConn.send(winPayload);
+            openWinModal(state.playerName, evalRes.completedLines);
+          }
         }
       }
 
       function openWinModal(winnerName, linesCount) {
-        el.winTitle.textContent = `🎉 ${winnerName} 賓果連線獲勝！`;
-        el.winDesc.textContent = `已成功達成 ${linesCount} 條連線（目標 ${state.targetLines} 條線）！`;
+        el.winTitle.textContent = `🎉 ${winnerName} 連線成功！`;
+        el.winDesc.textContent = `已點滿 ${linesCount} 條連線（目標 ${state.targetLines} 條線）！`;
         el.winModal.classList.add("open");
       }
 
-      // 更新開獎紀錄與狀態 UI
-      function renderGameState() {
-        const drawn = state.drawnNumbers;
-        const lastNum = drawn.length > 0 ? drawn[drawn.length - 1] : "-";
-
-        el.latestBall.textContent = lastNum;
-        el.miniLatest.textContent = lastNum;
-        el.drawnCount.textContent = drawn.length;
-        el.remainInfo.textContent = `剩餘 ${Math.max(0, state.maxNum - drawn.length)} 球`;
-        el.ruleSummary.textContent = `範圍 1~${state.maxNum} ｜ ${state.gridSize}×${state.gridSize} ｜ 目標 ${state.targetLines} 條線`;
-
-        if (drawn.length === 0) {
-          el.drawnList.innerHTML = `<span style="font-size: 0.85rem; color: var(--muted);">尚未開出任何號碼</span>`;
-        } else {
-          el.drawnList.innerHTML = "";
-          drawn.forEach((n, i) => {
-            const chip = document.createElement("span");
-            chip.className = "drawn-chip" + (i === drawn.length - 1 ? " is-last" : "");
-            chip.textContent = n;
-            el.drawnList.appendChild(chip);
-          });
-          el.drawnList.scrollTop = el.drawnList.scrollHeight;
-        }
-      }
-
-      function renderShareQR(roomId) {
-        el.displayRoomId.textContent = roomId;
-        el.qrcode.innerHTML = "";
-        new QRCode(el.qrcode, {
-          text: getJoinUrl(roomId),
-          width: 150,
-          height: 150,
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      }
-
-      function updatePlayerCount() {
-        const count = Object.keys(state.players).length;
-        el.playerCount.textContent = Math.max(1, count);
-      }
-
-      // 主持人廣播狀態給所有連線玩家
       function broadcastToGuests(data) {
         state.connections.forEach((conn) => {
-          if (conn && conn.open) {
-            conn.send(data);
-          }
+          if (conn && conn.open) conn.send(data);
         });
       }
 
@@ -975,58 +1118,44 @@
           gridSize: state.gridSize,
           targetLines: state.targetLines,
           drawnNumbers: state.drawnNumbers,
-          playerCount: Object.keys(state.players).length
+          drawExhaustedNoWin: state.drawExhaustedNoWin
         };
       }
 
-      // 主持人建立房間
-      function initHost() {
-        const name = el.playerNameInput.value.trim() || "主持人";
-        state.role = "host";
-        state.playerName = name;
-        state.roomId = generateShortId();
+      function showActiveGameShell() {
+        el.lobbyView.classList.add("hidden");
+        el.gameView.classList.remove("hidden");
+        renderShareQR(state.roomId);
 
-        el.createRoomBtn.disabled = true;
-        el.createRoomBtn.textContent = "建立房間中...";
-
-        const peer = new Peer(state.roomId);
-        state.peer = peer;
-
-        peer.on("open", (id) => {
-          state.roomId = id;
-          state.players[id] = name;
-
-          el.lobbyView.classList.add("hidden");
-          el.gameView.classList.remove("hidden");
+        if (state.role === "host") {
+          el.hostStatsArea.classList.remove("hidden");
           el.hostTabs.classList.remove("hidden");
           el.machineTab.classList.remove("hidden");
-          el.shareArea.classList.remove("hidden");
-
-          el.connDot.classList.remove("offline");
-          el.roleLabel.textContent = `主持人：${name}`;
-
-          renderShareQR(id);
-          updatePlayerCount();
+          el.cardTab.classList.add("hidden");
+          el.roleLabel.textContent = `主持人：${state.playerName}（房號 ${state.roomId}）`;
+          updateHostStats();
           renderDomeBalls();
-          generateLocalCard();
-          renderGameState();
-          showToast("房間建立成功！可掃碼或複製網址邀請朋友");
-        });
+        } else {
+          el.hostStatsArea.classList.add("hidden");
+          el.hostTabs.classList.add("hidden");
+          el.machineTab.classList.add("hidden");
+          el.cardTab.classList.remove("hidden");
+          el.roleLabel.textContent = `玩家：${state.playerName}（房號 ${state.roomId}）`;
+        }
+      }
 
+      function attachHostPeerListeners(peer) {
         peer.on("connection", (conn) => {
           state.connections.push(conn);
 
           conn.on("data", (data) => {
             if (data.type === "JOIN") {
-              state.players[conn.peer] = data.name || "玩家";
-              updatePlayerCount();
-              // 立即同步目前盤面規則與已開號碼給新加入者
-              conn.send(buildSyncPayload(true));
-              broadcastToGuests({
-                type: "PLAYER_COUNT",
-                playerCount: Object.keys(state.players).length
-              });
-              showToast(`${state.players[conn.peer]} 加入了房間`);
+              const gName = (data.name || "").trim();
+              if (!gName) return;
+              state.guestsMap[conn.peer] = gName;
+              updateHostStats();
+              conn.send(buildSyncPayload(false));
+              showToast(`${gName} 已加入房間`);
             } else if (data.type === "WINNER") {
               broadcastToGuests(data);
               openWinModal(data.winnerName, data.linesCount);
@@ -1034,79 +1163,48 @@
           });
 
           conn.on("close", () => {
-            delete state.players[conn.peer];
+            delete state.guestsMap[conn.peer];
             state.connections = state.connections.filter((c) => c !== conn);
-            updatePlayerCount();
-            broadcastToGuests({
-              type: "PLAYER_COUNT",
-              playerCount: Object.keys(state.players).length
-            });
+            updateHostStats();
           });
         });
 
-        peer.on("error", (err) => {
-          showToast("連線發生錯誤：" + err.type);
-          el.createRoomBtn.disabled = false;
-          el.createRoomBtn.textContent = "建立房間（主持人＋抽獎機）";
+        peer.on("error", () => {
+          el.connDot.classList.add("offline");
         });
       }
 
-      // 玩家加入房間
-      function initGuest(targetRoomId) {
-        const roomId = targetRoomId.trim();
-        if (!roomId) {
-          showToast("請輸入有效的房間代碼");
-          return;
-        }
-
-        const name = el.playerNameInput.value.trim() || "玩家" + Math.floor(Math.random() * 90 + 10);
-        state.role = "guest";
-        state.playerName = name;
-        state.roomId = roomId;
-
-        el.joinRoomBtn.disabled = true;
-        el.joinRoomBtn.textContent = "連線中";
-
-        const peer = new Peer();
-        state.peer = peer;
-
-        peer.on("open", () => {
-          const conn = peer.connect(roomId, { reliable: true });
+      function attachGuestPeerListeners(peer, targetRoomId) {
+        const connectNow = () => {
+          if (state.hostConn && state.hostConn.open) return;
+          const conn = peer.connect(targetRoomId, { reliable: true });
           state.hostConn = conn;
 
           conn.on("open", () => {
-            el.lobbyView.classList.add("hidden");
-            el.gameView.classList.remove("hidden");
-            el.cardTab.classList.remove("hidden");
-
             el.connDot.classList.remove("offline");
-            el.roleLabel.textContent = `玩家：${name}`;
-            renderShareQR(roomId);
-
-            conn.send({ type: "JOIN", name });
-            showToast("已成功加入房間！");
+            conn.send({ type: "JOIN", name: state.playerName });
           });
 
           conn.on("data", (data) => {
             if (data.type === "SYNC_STATE") {
-              const roundChanged = data.isNewRound || data.roundId !== state.roundId;
+              const isNewRound = Boolean(data.isNewRound) || data.roundId !== state.roundId;
               state.roundId = data.roundId;
               state.maxNum = data.maxNum;
               state.gridSize = data.gridSize;
               state.targetLines = data.targetLines;
               state.drawnNumbers = data.drawnNumbers || [];
-              if (data.playerCount) el.playerCount.textContent = data.playerCount;
+              state.drawExhaustedNoWin = Boolean(data.drawExhaustedNoWin);
 
-              if (roundChanged || state.cardNumbers.length === 0) {
+              if (isNewRound || state.cardNumbers.length === 0) {
                 generateLocalCard();
                 if (data.isNewRound) {
                   el.winModal.classList.remove("open");
-                  showToast("主持人已開啟新局並派發新賓果卡！");
+                  showToast("主持人已開啟新局，已派發新賓果卡！");
                 }
+              } else {
+                saveSessionState();
               }
-              renderGameState();
-            } else if (data.type === "PLAYER_COUNT") {
-              el.playerCount.textContent = data.playerCount;
+              renderGameUI();
             } else if (data.type === "WINNER") {
               openWinModal(data.winnerName, data.linesCount);
             }
@@ -1114,22 +1212,106 @@
 
           conn.on("close", () => {
             el.connDot.classList.add("offline");
-            el.roleLabel.textContent = "與主持人斷線";
-            showToast("與主持人連線已中斷");
+            setTimeout(connectNow, 2000);
           });
-        });
+        };
 
-        peer.on("error", (err) => {
-          showToast("無法加入房間，請確認代碼是否正確");
-          el.joinRoomBtn.disabled = false;
-          el.joinRoomBtn.textContent = "加入";
+        peer.on("open", connectNow);
+        peer.on("error", () => {
+          el.connDot.classList.add("offline");
+          setTimeout(connectNow, 2500);
         });
       }
 
-      // 主持人抽一顆球
+      // 主持人建立房間
+      function initHost(isRestore = false) {
+        const name = (isRestore ? state.playerName : el.playerNameInput.value.trim());
+        const pwd = (isRestore ? state.roomPassword : el.hostPasswordInput.value.trim());
+
+        if (!isRestore) {
+          if (!name) {
+            showToast("請先輸入暱稱才能建立房間");
+            return;
+          }
+          if (!pwd) {
+            showToast("請設定主持人房間密碼（預設 1111）");
+            return;
+          }
+          state.role = "host";
+          state.playerName = name;
+          state.roomPassword = pwd;
+          state.roomId = generateSixDigitRoomId();
+          state.maxNum = parseInt(el.maxNumInput.value, 10) || 50;
+          state.gridSize = parseInt(el.gridSizeSelect.value, 10) || 5;
+          state.targetLines = parseInt(el.targetLinesInput.value, 10) || 1;
+          state.drawnNumbers = [];
+          state.drawExhaustedNoWin = false;
+          generateLocalCard();
+        }
+
+        el.createRoomBtn.disabled = true;
+        const peer = new Peer(state.roomId);
+        state.peer = peer;
+
+        peer.on("open", () => {
+          el.connDot.classList.remove("offline");
+          el.createRoomBtn.disabled = false;
+          showActiveGameShell();
+          renderGameUI();
+          saveSessionState();
+          if (!isRestore) {
+            el.shareArea.classList.remove("hidden");
+            showToast(`房間建立成功！房號：${state.roomId}`);
+          }
+        });
+
+        attachHostPeerListeners(peer);
+      }
+
+      // 玩家加入房間（必須輸入暱稱）
+      function initGuest(targetRoomId, isRestore = false) {
+        const roomId = (isRestore ? state.roomId : targetRoomId.trim());
+        const name = (isRestore ? state.playerName : el.playerNameInput.value.trim());
+
+        if (!name) {
+          showToast("加入房間必須輸入暱稱！");
+          return;
+        }
+        if (!/^\d{6}$/.test(roomId)) {
+          showToast("請輸入六位數房間號碼");
+          return;
+        }
+
+        state.role = "guest";
+        state.playerName = name;
+        state.roomId = roomId;
+
+        el.joinRoomBtn.disabled = true;
+        const peer = new Peer();
+        state.peer = peer;
+
+        peer.on("open", () => {
+          el.joinRoomBtn.disabled = false;
+          showActiveGameShell();
+          renderGameUI();
+          saveSessionState();
+        });
+
+        attachGuestPeerListeners(peer, roomId);
+      }
+
+      // 主持人抽球
       function hostDrawNumber() {
+        if (state.drawExhaustedNoWin) {
+          showToast("本局已抽完所有號碼且無人獲勝，請按開新局重新開始");
+          return;
+        }
         if (state.drawnNumbers.length >= state.maxNum) {
-          showToast("所有號碼皆已抽完！請按「開新局」");
+          state.drawExhaustedNoWin = true;
+          saveSessionState();
+          renderGameUI();
+          broadcastToGuests(buildSyncPayload(false));
+          showToast("本局已抽完所有號碼且無人獲勝，請按開新局重新開始");
           return;
         }
 
@@ -1147,16 +1329,24 @@
           const picked = available[Math.floor(Math.random() * available.length)];
           state.drawnNumbers.push(picked);
 
-          renderGameState();
-          broadcastToGuests(buildSyncPayload(false));
-          if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
+          if (state.drawnNumbers.length >= state.maxNum) {
+            state.drawExhaustedNoWin = true;
+          }
 
-          el.drawBtn.disabled = false;
-        }, 450);
+          saveSessionState();
+          renderGameUI();
+          broadcastToGuests(buildSyncPayload(false));
+
+          if (state.drawExhaustedNoWin) {
+            showToast("本局已抽完所有號碼且無人獲勝，請按開新局重新開始");
+          }
+
+          el.drawBtn.disabled = state.drawExhaustedNoWin;
+        }, 420);
       }
 
-      // 主持人開新局並推播給所有已連線玩家
-      function hostStartNewRound() {
+      // 執行開新局並推播
+      function executeStartNewRound() {
         const newMax = parseInt(el.maxNumInput.value, 10);
         const newSize = parseInt(el.gridSizeSelect.value, 10);
         const newTarget = parseInt(el.targetLinesInput.value, 10);
@@ -1176,19 +1366,37 @@
         state.gridSize = newSize;
         state.targetLines = newTarget;
         state.drawnNumbers = [];
+        state.drawExhaustedNoWin = false;
 
         el.winModal.classList.remove("open");
         renderDomeBalls();
         generateLocalCard();
-        renderGameState();
+        renderGameUI();
+        saveSessionState();
 
         broadcastToGuests(buildSyncPayload(true));
         showToast("已開新局並推播新盤面給所有玩家！");
       }
 
+      // 瀏覽器全畫面切換
+      async function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            el.fullscreenBtn.textContent = "離開全螢幕";
+          } else {
+            await document.exitFullscreen();
+            el.fullscreenBtn.textContent = "全螢幕";
+          }
+        } catch {
+          showToast("目前瀏覽器不支援全螢幕或已限制切換");
+        }
+      }
+
       // 事件綁定
-      el.createRoomBtn.addEventListener("click", initHost);
-      el.joinRoomBtn.addEventListener("click", () => initGuest(el.joinRoomIdInput.value));
+      el.fullscreenBtn.addEventListener("click", toggleFullscreen);
+      el.createRoomBtn.addEventListener("click", () => initHost(false));
+      el.joinRoomBtn.addEventListener("click", () => initGuest(el.joinRoomIdInput.value, false));
 
       el.toggleShareBtn.addEventListener("click", () => {
         el.shareArea.classList.toggle("hidden");
@@ -1204,7 +1412,6 @@
         }
       });
 
-      // 主持人分頁切換
       document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -1216,15 +1423,52 @@
       });
 
       el.drawBtn.addEventListener("click", hostDrawNumber);
-      el.resetGameBtn.addEventListener("click", hostStartNewRound);
-      el.closeWinModalBtn.addEventListener("click", () => el.winModal.classList.remove("open"));
 
-      // 自動偵測網址參數 ?room=xxx
+      // 開新局二次確認
+      el.resetGameBtn.addEventListener("click", () => {
+        el.confirmResetModal.classList.add("open");
+      });
+      el.cancelResetBtn.addEventListener("click", () => {
+        el.confirmResetModal.classList.remove("open");
+      });
+      el.confirmResetBtn.addEventListener("click", () => {
+        el.confirmResetModal.classList.remove("open");
+        executeStartNewRound();
+      });
+
+      el.closeWinModalBtn.addEventListener("click", () => {
+        el.winModal.classList.remove("open");
+      });
+
+      // 重整恢復狀態
+      const savedRaw = sessionStorage.getItem(STORAGE_KEY);
+      if (savedRaw) {
+        try {
+          const saved = JSON.parse(savedRaw);
+          if (saved && saved.role && saved.roomId) {
+            Object.assign(state, saved);
+            el.maxNumInput.value = state.maxNum;
+            el.gridSizeSelect.value = state.gridSize;
+            el.targetLinesInput.value = state.targetLines;
+
+            if (state.role === "host") {
+              initHost(true);
+            } else {
+              initGuest(state.roomId, true);
+            }
+            return;
+          }
+        } catch {
+          sessionStorage.removeItem(STORAGE_KEY);
+        }
+      }
+
+      // 網址帶入 ?room=123456
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get("room");
       if (roomParam) {
         el.joinRoomIdInput.value = roomParam;
-        showToast("已自動帶入房間代碼，輸入暱稱後按「加入」即可");
+        showToast("已帶入房間代碼，請輸入暱稱後按「加入」");
       }
     })();
   </script>
