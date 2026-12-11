@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>★賓★果★遊★戲★ v12</title>
+  <title>★賓★果★遊★戲★ v17</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
   <header id="topBar">
-    <div class="brand">★賓★果★遊★戲★ <span class="ver">v12</span></div>
+    <div class="brand">★賓★果★遊★戲★ <span class="ver">v17</span></div>
     <button type="button" id="fsBtn" class="btn-sm btn-blue">全螢幕</button>
   </header>
 
@@ -27,11 +27,18 @@
       <button type="button" id="createBtn" class="btn btn-blue">建立房間（主持人）</button>
 
       <div class="divider"></div>
-      <label>加入房間（6位數房號）</label>
+      <label>加入房間（4位數房號）</label>
       <div class="row">
-        <input type="text" id="roomInput" inputmode="numeric" maxlength="6" placeholder="輸入6位數房號" />
-        <button type="button" id="joinBtn" class="btn btn-green" style="width:96px">加入</button>
+        <input type="text" id="roomInput" inputmode="numeric" maxlength="4" placeholder="輸入4位數房號" />
+        <select id="cardCountSelect" style="width:110px" title="賓果卡數量">
+          <option value="1" selected>1 張卡</option>
+          <option value="2">2 張卡</option>
+          <option value="3">3 張卡</option>
+          <option value="4">4 張卡</option>
+          <option value="5">5 張卡</option>
+        </select>
       </div>
+      <button type="button" id="joinBtn" class="btn btn-green">加入房間</button>
     </section>
 
     <!-- 遊戲主畫面 -->
@@ -48,7 +55,7 @@
         <!-- 主持人：在線人數、虛擬籌碼、朋友名單 -->
         <div id="hostStats" class="host-stats hidden">
           <div class="row-between bold">
-            <span>在線朋友：<b id="friendCount">0</b> 人</span>
+            <span>在線玩家：<b id="friendCount">0</b> 人</span>
             <span class="gold-text">籌碼池：$<b id="chipPool">0</b></span>
           </div>
           <div id="onlineList" class="tags"><span class="muted">尚無朋友加入</span></div>
@@ -57,7 +64,7 @@
         <!-- 房號與 QR Code -->
         <div id="qrBox" class="qr-box hidden">
           <div id="qrcode"></div>
-          <div class="bold">六位數房號：<span id="roomCodeText">------</span></div>
+          <div class="bold">四位數房號：<span id="roomCodeText">----</span></div>
           <button type="button" id="copyBtn" class="btn btn-blue">複製加入連結</button>
         </div>
       </div>
@@ -68,19 +75,26 @@
         <button type="button" class="tab" data-tab="cardView">我的賓果卡</button>
       </div>
 
-      <!-- 主持人：上下排版（上：抽獎機／下：已開出號碼） -->
+      <!-- 主持人：上下排版（上：美化抽獎機／下：已開出號碼） -->
       <div id="machineView" class="hidden">
-        <div class="card center">
-          <div class="row-between" style="width:100%;margin-bottom:6px">
-            <span class="bold">【開獎抽獎機】</span>
-            <span class="muted" id="remainText">剩餘 50 球</span>
+        <div class="card machine-stage">
+          <div class="row-between" style="width:100%;margin-bottom:8px">
+            <span class="stage-title">豪華開獎機</span>
+            <span class="remain-pill" id="remainText">剩餘 50 球</span>
           </div>
-          <div id="dome" class="dome"></div>
-          <div class="dome-base"></div>
-          <div class="latest-row">
-            <span>最新開出：</span>
-            <div id="latestBall" class="latest-ball">-</div>
+
+          <div class="lottery-rig">
+            <div class="dome-ring">
+              <div id="dome" class="dome"></div>
+            </div>
+            <div class="pedestal">
+              <div class="chute">
+                <span class="chute-label">最新開出</span>
+                <div id="latestBall" class="latest-ball">-</div>
+              </div>
+            </div>
           </div>
+
           <div class="arcade-row">
             <button type="button" id="drawBtn" class="arcade blue">抽獎</button>
             <button type="button" id="newRoundBtn" class="arcade red">開新局</button>
@@ -88,12 +102,15 @@
         </div>
 
         <div class="card">
-          <div class="bold" style="margin-bottom:6px">【已開出號碼】（<span id="drawnCount">0</span>）</div>
-          <div id="drawnList" class="chips"><span class="muted">尚未開出</span></div>
+          <div class="row-between" style="margin-bottom:6px">
+            <span class="bold">已開出號碼（<span id="drawnCount">0</span>）</span>
+            <button type="button" class="btn-sm btn-line all-nums-btn">全部號碼</button>
+          </div>
+          <div id="drawnList" class="chips-inline"><span class="muted">尚未開出</span></div>
         </div>
 
         <div class="card">
-          <div class="bold" style="margin-bottom:8px">房間參數（建立後生效）</div>
+          <div class="bold" style="margin-bottom:8px">房間參數（建立前設定）</div>
           <div class="grid-3">
             <div><label>結束數字</label><input type="number" id="maxNumInput" value="50" min="9" max="999" /></div>
             <div><label>盤面大小</label>
@@ -109,25 +126,17 @@
         </div>
       </div>
 
-      <!-- 賓果卡畫面 -->
+      <!-- 賓果卡畫面（支援單張或多張上下排列） -->
       <div id="cardView" class="hidden">
-        <div class="card">
-          <div class="row-between" style="font-size:.85rem;margin-bottom:6px">
-            <span id="ruleText">1~50 ｜ 目標 1 線</span>
-            <span id="progressText" class="bold" style="color:#1d4ed8">目前：0 / 1 線</span>
-          </div>
-          <div class="bingo-title">★賓★果★遊★戲★</div>
-          <div id="cardOwner" class="owner-tag">玩家：---</div>
-          <div id="grid" class="grid"></div>
-        </div>
-
         <div id="guestDrawnCard" class="card hidden">
           <div class="row-between" style="margin-bottom:6px">
-            <span class="bold">已開出號碼（<span id="gDrawnCount">0</span>）</span>
-            <span class="gold-text bold">最新：<b id="gLatest">-</b></span>
+            <span class="bold">已開出（<span id="gDrawnCount">0</span>）｜最新：<b id="gLatest" class="gold-text">-</b></span>
+            <button type="button" class="btn-sm btn-line all-nums-btn">全部號碼</button>
           </div>
-          <div id="gDrawnList" class="chips"><span class="muted">尚未開出</span></div>
+          <div id="gDrawnList" class="chips-inline"><span class="muted">尚未開出</span></div>
         </div>
+
+        <div id="cardsContainer"></div>
       </div>
     </section>
   </main>
@@ -137,7 +146,7 @@
   <!-- 中獎通知 -->
   <div id="winModal" class="modal">
     <div class="modal-box">
-      <div style="font-size:2rem">🎉 BINGO！</div>
+      <div style="font-size:2rem">������ BINGO！</div>
       <h3 id="winTitle">連線成功！</h3>
       <p id="winDesc"></p>
       <button type="button" id="winCloseBtn" class="btn btn-blue">確定</button>
@@ -153,6 +162,15 @@
         <button type="button" id="cancelNewBtn" class="btn btn-line">取消</button>
         <button type="button" id="okNewBtn" class="btn btn-red">確定開新局</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 全部已開號碼檢視 -->
+  <div id="allNumsModal" class="modal">
+    <div class="modal-box">
+      <h3>全部已開出號碼（最新在最前）</h3>
+      <div id="allNumsBox" class="chips-wrap"></div>
+      <button type="button" id="closeAllNumsBtn" class="btn btn-blue" style="margin-top:12px">關閉</button>
     </div>
   </div>
 

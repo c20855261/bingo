@@ -1,33 +1,31 @@
 (() => {
-  const KEY = "BINGO_V12_STATE";
+  const KEY = "BINGO_V17_STATE";
   const HOST_PWD = "1111";
   const $ = (id) => document.getElementById(id);
 
   const state = {
     role: null, roomId: "", name: "", maxNum: 50, size: 5, targetLines: 1,
-    drawn: [], exhausted: false, guests: {},
-    card: [], marked: [], winCells: [], won: false
+    drawn: [], exhausted: false, guests: {}, // guests: { peerId: [names] }
+    cards: [], // [{ owner, nums, marked, winCells, won }]
+    nearNotified: false
   };
 
-  let peer = null, conns = [], hostConn = null, lastScrollY = 0, toastT = null;
+  let peer = null, conns = [], hostConn = null, lastY = 0, toastT = null;
 
   const toast = (msg) => {
     $("toast").textContent = msg;
     $("toast").classList.add("show");
     clearTimeout(toastT);
-    toastT = setTimeout(() => $("toast").classList.remove("show"), 2500);
+    toastT = setTimeout(() => $("toast").classList.remove("show"), 2600);
   };
 
-  const save = () => {
-    if (!state.role || !state.roomId) return;
-    sessionStorage.setItem(KEY, JSON.stringify(state));
-  };
+  const save = () => state.role && state.roomId && sessionStorage.setItem(KEY, JSON.stringify(state));
 
-  const clearAndGoHome = (msg) => {
+  const goHome = (msg) => {
     sessionStorage.removeItem(KEY);
     if (peer) { try { peer.destroy(); } catch {} peer = null; }
     conns = []; hostConn = null;
-    Object.assign(state, { role: null, roomId: "", drawn: [], exhausted: false, guests: {}, card: [], marked: [], winCells: [], won: false });
+    Object.assign(state, { role: null, roomId: "", drawn: [], exhausted: false, guests: {}, cards: [], nearNotified: false });
     $("gameView").classList.add("hidden");
     $("lobbyView").classList.remove("hidden");
     $("winModal").classList.remove("open");
@@ -35,14 +33,12 @@
     if (msg) toast(msg);
   };
 
-  // 滑動自動隱藏頂部列
   window.addEventListener("scroll", () => {
     const y = window.scrollY;
-    $("topBar").classList.toggle("hide-bar", y > lastScrollY && y > 40);
-    lastScrollY = y;
+    $("topBar").classList.toggle("hide-bar", y > lastY && y > 40);
+    lastY = y;
   }, { passive: true });
 
-  // 全螢幕相容切換
   $("fsBtn").onclick = async () => {
     const doc = document, el = doc.documentElement;
     const isFs = doc.fullscreenElement || doc.webkitFullscreenElement;
@@ -54,19 +50,19 @@
         await (doc.exitFullscreen ? doc.exitFullscreen() : doc.webkitExitFullscreen?.());
         $("fsBtn").textContent = "全螢幕";
       }
-    } catch {
-      toast("此手機瀏覽器限制網頁全螢幕，建議使用「加入主畫面」全螢幕開啟");
-    }
+    } catch { toast("此瀏覽器限制網頁全螢幕，建議「加入主畫面」開啟"); }
   };
 
-  const genCard = () => {
-    const pool = Array.from({ length: state.maxNum }, (_, i) => i + 1);
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    state.card = pool.slice(0, state.size * state.size);
-    state.marked = []; state.winCells = []; state.won = false;
+  const makeDeck = (ownerNames) => {
+    state.cards = ownerNames.map((owner) => {
+      const pool = Array.from({ length: state.maxNum }, (_, i) => i + 1);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return { owner, nums: pool.slice(0, state.size * state.size), marked: [], winCells: [], won: false };
+    });
+    state.nearNotified = false;
   };
 
   const getLines = (n) => {
@@ -80,28 +76,34 @@
     return lines;
   };
 
-  const evalLines = () => {
-    const mSet = new Set(state.marked), winSet = new Set();
-    let count = 0;
-    getLines(state.size).forEach((line) => {
-      if (line.every((i) => mSet.has(i))) { count++; line.forEach((i) => winSet.add(i)); }
+  const evalCard = (card, indexSet) => {
+    const lines = getLines(state.size), winSet = new Set();
+    let complete = 0, near = false;
+    lines.forEach((line) => {
+      const hit = line.filter((i) => indexSet.has(i)).length;
+      if (hit === state.size) { complete++; line.forEach((i) => winSet.add(i)); }
+      else if (hit === state.size - 1) near = true;
     });
-    state.winCells = [...winSet];
-    return count;
+    return { complete, near, winSet };
   };
 
-  const renderChips = (box, list) => {
-    box.innerHTML = list.length ? "" : `<span class="muted">尚未開出</span>`;
-    list.forEach((n, i) => {
+  // 最新開出號碼固定在第一個，舊號碼往右推擠
+  const renderChips = (box, list, limit = 10) => {
+    const rev = [...list].reverse();
+    const show = limit ? rev.slice(0, limit) : rev;
+    box.innerHTML = show.length ? "" : `<span class="muted">尚未開出</span>`;
+    show.forEach((n, i) => {
       const s = document.createElement("span");
-      s.className = "chip" + (i === list.length - 1 ? " last" : "");
+      s.className = "chip" + (i === 0 ? " first" : "");
       s.textContent = n;
       box.appendChild(s);
     });
   };
 
+  const allFriendNames = () => Object.values(state.guests).flat();
+
   const renderHostStats = () => {
-    const names = Object.values(state.guests);
+    const names = allFriendNames();
     $("friendCount").textContent = names.length;
     $("chipPool").textContent = names.length * 100;
     $("onlineList").innerHTML = names.length
@@ -109,41 +111,85 @@
       : `<span class="muted">尚無朋友加入</span>`;
   };
 
-  const renderCard = () => {
-    const n = state.size, mSet = new Set(state.marked), wSet = new Set(state.winCells);
-    const linesCount = evalLines();
-    $("ruleText").textContent = `1~${state.maxNum} ｜ 目標 ${state.targetLines} 線`;
-    $("progressText").textContent = `目前：${linesCount} / ${state.targetLines} 線`;
-    $("cardOwner").textContent = `${state.role === "host" ? "主持人" : "玩家"}：${state.name}`;
+  const sendNotice = (payload) => {
+    if (state.role === "host") {
+      if (payload.type === "WIN") { broadcast(payload); showWin(payload); }
+      else if (payload.type === "NEAR") toast(`提醒：${payload.name} 差一個號碼連線！`);
+    } else if (hostConn?.open) {
+      hostConn.send(payload);
+      if (payload.type === "WIN") showWin(payload);
+    }
+  };
 
-    const grid = $("grid");
-    grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
-    grid.innerHTML = "";
+  const renderCards = () => {
+    const wrap = $("cardsContainer");
+    wrap.innerHTML = "";
+    const n = state.size;
     const fs = n <= 3 ? "1.8rem" : n === 4 ? "1.5rem" : n === 5 ? "1.25rem" : "1rem";
 
-    state.card.forEach((num, idx) => {
-      const cell = document.createElement("div");
-      cell.className = "cell" + (mSet.has(idx) ? " marked" : "") + (wSet.has(idx) ? " win" : "");
-      cell.style.fontSize = fs;
-      cell.textContent = num;
-      cell.onclick = () => {
-        if (!state.drawn.includes(num)) {
-          cell.classList.remove("shake"); void cell.offsetWidth; cell.classList.add("shake");
-          return toast(`號碼 ${num} 尚未開出`);
-        }
-        mSet.has(idx) ? mSet.delete(idx) : mSet.add(idx);
-        state.marked = [...mSet];
-        const nowLines = evalLines();
-        save(); renderCard();
-        if (nowLines >= state.targetLines && !state.won) {
-          state.won = true; save();
-          const msg = { type: "WIN", name: state.name, lines: nowLines };
-          if (state.role === "host") { broadcast(msg); showWin(msg); }
-          else if (hostConn?.open) { hostConn.send(msg); showWin(msg); }
-        }
-      };
-      grid.appendChild(cell);
+    state.cards.forEach((c) => {
+      const mSet = new Set(c.marked);
+      const { complete, winSet } = evalCard(c, mSet);
+      c.winCells = [...winSet];
+
+      const panel = document.createElement("div");
+      panel.className = "card";
+      panel.innerHTML = `
+        <div class="row-between" style="font-size:.84rem;margin-bottom:6px">
+          <span>1~${state.maxNum} ｜ 目標 ${state.targetLines} 線</span>
+          <span class="bold" style="color:#1d4ed8">目前：${complete} / ${state.targetLines} 線</span>
+        </div>
+        <div class="owner-tag">${state.role === "host" ? "主持人" : "玩家"}：${c.owner}</div>
+      `;
+
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+
+      c.nums.forEach((num, idx) => {
+        const cell = document.createElement("div");
+        cell.className = "cell" + (mSet.has(idx) ? " marked" : "") + (winSet.has(idx) ? " win" : "");
+        cell.style.fontSize = fs;
+        cell.textContent = num;
+        cell.onclick = () => {
+          if (!state.drawn.includes(num)) {
+            cell.classList.remove("shake"); void cell.offsetWidth; cell.classList.add("shake");
+            return toast(`號碼 ${num} 尚未開出`);
+          }
+          mSet.has(idx) ? mSet.delete(idx) : mSet.add(idx);
+          c.marked = [...mSet];
+          const res = evalCard(c, mSet);
+          c.winCells = [...res.winSet];
+          save(); renderCards();
+
+          // 差一個號碼達成目標連線，整局僅通知一次
+          if (!state.nearNotified && !c.won && res.complete === state.targetLines - 1 && res.near) {
+            state.nearNotified = true; save();
+            toast("加油，差一個號碼了");
+            sendNotice({ type: "NEAR", name: c.owner });
+          }
+          // 自己點選把連線點滿才算中獎
+          if (res.complete >= state.targetLines && !c.won) {
+            c.won = true; save();
+            sendNotice({ type: "WIN", name: c.owner, lines: res.complete });
+          }
+        };
+        grid.appendChild(cell);
+      });
+
+      panel.appendChild(grid);
+      wrap.appendChild(panel);
     });
+  };
+
+  const checkTiredPlayers = () => {
+    const drawnSet = new Set(state.drawn);
+    const tired = state.cards.find((c) => {
+      if (c.won) return false;
+      const drawnIdx = new Set(c.nums.map((v, i) => (drawnSet.has(v) ? i : -1)).filter((i) => i >= 0));
+      return evalCard(c, drawnIdx).complete >= state.targetLines;
+    });
+    if (tired) toast(`${tired.owner}，你累了嗎?`);
   };
 
   const renderAll = () => {
@@ -152,19 +198,19 @@
     $("drawnCount").textContent = state.drawn.length;
     $("remainText").textContent = `剩餘 ${Math.max(0, state.maxNum - state.drawn.length)} 球`;
     $("drawBtn").disabled = state.exhausted || state.drawn.length >= state.maxNum;
-    renderChips($("drawnList"), state.drawn);
+    renderChips($("drawnList"), state.drawn, 10);
     renderHostStats();
 
     if (state.role === "guest") {
       $("gDrawnCount").textContent = state.drawn.length;
       $("gLatest").textContent = last;
-      renderChips($("gDrawnList"), state.drawn);
+      renderChips($("gDrawnList"), state.drawn, 9);
     }
-    renderCard();
+    renderCards();
   };
 
   const showWin = ({ name, lines }) => {
-    $("winTitle").textContent = `🎉 ${name} 連線成功！`;
+    $("winTitle").textContent = `������ ${name} 連線成功！`;
     $("winDesc").textContent = `已達成 ${lines} 條連線（目標 ${state.targetLines} 條）`;
     $("winModal").classList.add("open");
   };
@@ -190,12 +236,13 @@
 
     if (isHost) {
       $("dome").innerHTML = Array.from({ length: Math.min(state.maxNum, 22) }, (_, i) =>
-        `<div class="mini-ball" style="left:${30 + Math.random()*95}px;top:${30 + Math.random()*95}px">${i+1}</div>`
+        `<div class="mini-ball" style="left:${28 + Math.random()*95}px;top:${28 + Math.random()*95}px">${i+1}</div>`
       ).join("");
     }
     renderAll();
   };
 
+  // 建立房間（4碼房號，撞號自動重產生）
   const startHost = (restore = false) => {
     if (!restore) {
       const name = $("nameInput").value.trim();
@@ -204,44 +251,75 @@
       if (pwd !== HOST_PWD) return toast("房間密碼錯誤");
       const maxNum = +$("maxNumInput").value || 50, size = +$("sizeSelect").value || 5, targetLines = +$("linesInput").value || 1;
       if (maxNum < size * size) return toast(`結束數字不可小於 ${size * size}`);
-      Object.assign(state, { role: "host", name, roomId: String(Math.floor(100000 + Math.random() * 900000)), maxNum, size, targetLines, drawn: [], exhausted: false, guests: {} });
-      genCard();
+      Object.assign(state, { role: "host", name, maxNum, size, targetLines, drawn: [], exhausted: false, guests: {} });
+      makeDeck([name]);
     }
-    peer = new Peer(state.roomId);
-    peer.on("open", () => { $("dot").classList.remove("off"); enterGameUI(); save(); });
-    peer.on("connection", (c) => {
-      conns.push(c);
-      c.on("data", (d) => {
-        if (d.type === "JOIN" && d.name) {
-          state.guests[c.peer] = d.name; save(); renderHostStats();
-          c.send(syncData()); toast(`${d.name} 加入房間`);
-        } else if (d.type === "WIN") { broadcast(d); showWin(d); }
+
+    const bindHostPeer = () => {
+      if (!restore) state.roomId = String(Math.floor(1000 + Math.random() * 9000));
+      peer = new Peer(state.roomId);
+      peer.on("open", () => { $("dot").classList.remove("off"); enterGameUI(); save(); });
+      peer.on("connection", (c) => {
+        conns.push(c);
+        c.on("data", (d) => {
+          if (d.type === "JOIN") {
+            const incoming = d.names || [];
+            const existing = new Set([state.name, ...allFriendNames()]);
+            if (incoming.some((n) => existing.has(n))) {
+              c.send({ type: "NAME_TAKEN" });
+              return setTimeout(() => c.close(), 150);
+            }
+            state.guests[c.peer] = incoming;
+            save(); renderHostStats();
+            c.send(syncData());
+            toast(`${incoming.join("、")} 加入房間`);
+          } else if (d.type === "NEAR") {
+            toast(`提醒：${d.name} 差一個號碼連線！`);
+          } else if (d.type === "WIN") {
+            broadcast(d); showWin(d);
+          }
+        });
+        c.on("close", () => { delete state.guests[c.peer]; conns = conns.filter((x) => x !== c); save(); renderHostStats(); });
       });
-      c.on("close", () => { delete state.guests[c.peer]; conns = conns.filter((x) => x !== c); save(); renderHostStats(); });
-    });
-    peer.on("error", () => $("dot").classList.add("off"));
+      peer.on("error", (err) => {
+        if (!restore && err.type === "unavailable-id") { peer.destroy(); bindHostPeer(); }
+        else $("dot").classList.add("off");
+      });
+    };
+    bindHostPeer();
   };
 
+  // 加入房間（暱稱不可重複、支援 1-5 張卡）
   const startGuest = (restore = false) => {
+    let joinNames = [];
     if (!restore) {
       const name = $("nameInput").value.trim(), roomId = $("roomInput").value.trim();
+      const count = +$("cardCountSelect").value || 1;
       if (!name) return toast("加入房間必須輸入暱稱");
-      if (!/^\d{6}$/.test(roomId)) return toast("請輸入六位數房間號");
+      if (!/^\d{4}$/.test(roomId)) return toast("請輸入四位數房間號");
+      joinNames = Array.from({ length: count }, (_, i) => (i === 0 ? name : `${name}${i + 1}`));
       Object.assign(state, { role: "guest", name, roomId });
+    } else {
+      joinNames = state.cards.map((c) => c.owner);
     }
+
     peer = new Peer();
     const connectHost = () => {
       if (hostConn?.open) return;
       hostConn = peer.connect(state.roomId, { reliable: true });
       hostConn.on("open", () => {
         $("dot").classList.remove("off");
-        hostConn.send({ type: "JOIN", name: state.name });
+        hostConn.send({ type: "JOIN", names: joinNames });
       });
       hostConn.on("data", (d) => {
-        if (d.type === "SYNC") {
+        if (d.type === "NAME_TAKEN") {
+          goHome("暱稱已被使用，請更換其他暱稱後再加入");
+        } else if (d.type === "SYNC") {
+          const prevLen = state.drawn.length;
           Object.assign(state, { maxNum: d.maxNum, size: d.size, targetLines: d.targetLines, drawn: d.drawn || [], exhausted: !!d.exhausted });
-          if (!state.card.length) genCard();
+          if (!state.cards.length) makeDeck(joinNames);
           save(); renderAll();
+          if (state.drawn.length > prevLen) checkTiredPlayers();
         } else if (d.type === "ROOM_CLOSED") {
           toast("主持人已關閉房間");
           $("dot").classList.add("off");
@@ -258,6 +336,11 @@
   $("joinBtn").onclick = () => startGuest(false);
   $("qrToggleBtn").onclick = () => $("qrBox").classList.toggle("hidden");
   $("winCloseBtn").onclick = () => $("winModal").classList.remove("open");
+
+  document.querySelectorAll(".all-nums-btn").forEach((b) => {
+    b.onclick = () => { renderChips($("allNumsBox"), state.drawn, 0); $("allNumsModal").classList.add("open"); };
+  });
+  $("closeAllNumsBtn").onclick = () => $("allNumsModal").classList.remove("open");
 
   $("copyBtn").onclick = async () => {
     const url = new URL(location.href); url.searchParams.set("room", state.roomId);
@@ -290,19 +373,19 @@
         toast("本局已抽完所有號碼且無人獲勝，請按開新局重新開始");
       }
       save(); renderAll(); broadcast(syncData());
-    }, 360);
+      checkTiredPlayers();
+    }, 340);
   };
 
-  // 開新局二次確認 & 退出遊戲（清空記憶回首頁並通知朋友房間已關閉）
   $("newRoundBtn").onclick = () => $("confirmModal").classList.add("open");
   $("cancelNewBtn").onclick = () => $("confirmModal").classList.remove("open");
   $("okNewBtn").onclick = () => {
     if (state.role === "host") broadcast({ type: "ROOM_CLOSED" });
-    clearAndGoHome("已開新局，房間已關閉並返回首頁");
+    goHome("已開新局並返回首頁");
   };
   $("exitBtn").onclick = () => {
     if (state.role === "host") broadcast({ type: "ROOM_CLOSED" });
-    clearAndGoHome("已退出遊戲");
+    goHome("已退出遊戲");
   };
 
   // 重整恢復
