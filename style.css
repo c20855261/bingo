@@ -1,5 +1,4 @@
-
-x-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; background: #f3f4f6; color: #111827; padding-bottom: 28px; }
 
 header { position: sticky; top: 0; z-index: 30; background: #111827; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; transition: transform .25s ease; }
