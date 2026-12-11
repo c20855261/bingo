@@ -1,3 +1,4 @@
+
 (() => {
   const KEY = "BINGO_V17_STATE";
   const HOST_PWD = "1111";
@@ -5,12 +6,13 @@
 
   const state = {
     role: null, roomId: "", name: "", maxNum: 50, size: 5, targetLines: 1,
-    drawn: [], exhausted: false, guests: {}, // guests: { peerId: [names] }
-    cards: [], // [{ owner, nums, marked, winCells, won }]
+    drawn: [], exhausted: false, guests: {},
+    guestClients: {},
+    cards: [],
     nearNotified: false
   };
 
-  let peer = null, conns = [], hostConn = null, lastY = 0, toastT = null;
+  let peer = null, conns = [], hostConn = null, guestClientId = null, lastY = 0, toastT = null;
 
   const toast = (msg) => {
     $("toast").textContent = msg;
@@ -22,6 +24,9 @@
   const save = () => state.role && state.roomId && sessionStorage.setItem(KEY, JSON.stringify(state));
 
   const goHome = (msg) => {
+    if (state.role === "guest" && hostConn?.open && guestClientId) {
+      hostConn.send({ type: "LEAVE", clientId: guestClientId });
+    }
     sessionStorage.removeItem(KEY);
     if (peer) { try { peer.destroy(); } catch {} peer = null; }
     conns = []; hostConn = null;
@@ -87,10 +92,9 @@
     return { complete, near, winSet };
   };
 
-  // 最新開出號碼固定在第一個，舊號碼往右推擠
-  const renderChips = (box, list, limit = 10) => {
-    const rev = [...list].reverse();
-    const show = limit ? rev.slice(0, limit) : rev;
+  // 最新開出號碼置頂，所有號碼完整顯示
+  const renderChips = (box, list) => {
+    const show = [...list].reverse();
     box.innerHTML = show.length ? "" : `<span class="muted">尚未開出</span>`;
     show.forEach((n, i) => {
       const s = document.createElement("span");
@@ -162,13 +166,12 @@
           c.winCells = [...res.winSet];
           save(); renderCards();
 
-          // 差一個號碼達成目標連線，整局僅通知一次
           if (!state.nearNotified && !c.won && res.complete === state.targetLines - 1 && res.near) {
             state.nearNotified = true; save();
             toast("加油，差一個號碼了");
             sendNotice({ type: "NEAR", name: c.owner });
           }
-          // 自己點選把連線點滿才算中獎
+
           if (res.complete >= state.targetLines && !c.won) {
             c.won = true; save();
             sendNotice({ type: "WIN", name: c.owner, lines: res.complete });
@@ -198,13 +201,13 @@
     $("drawnCount").textContent = state.drawn.length;
     $("remainText").textContent = `剩餘 ${Math.max(0, state.maxNum - state.drawn.length)} 球`;
     $("drawBtn").disabled = state.exhausted || state.drawn.length >= state.maxNum;
-    renderChips($("drawnList"), state.drawn, 10);
+    renderChips($("drawnList"), state.drawn);
     renderHostStats();
 
     if (state.role === "guest") {
       $("gDrawnCount").textContent = state.drawn.length;
       $("gLatest").textContent = last;
-      renderChips($("gDrawnList"), state.drawn, 9);
+      renderChips($("gDrawnList"), state.drawn);
     }
     renderCards();
   };
@@ -244,6 +247,11 @@
 
   // 建立房間（4碼房號，撞號自動重產生）
   const startHost = (restore = false) => {
+    if (restore) {
+      state.guests = {};
+      state.guestClients = {};
+      save();
+    }
     if (!restore) {
       const name = $("nameInput").value.trim();
       const pwd = $("pwdInput").value.trim();
@@ -264,22 +272,53 @@
         c.on("data", (d) => {
           if (d.type === "JOIN") {
             const incoming = d.names || [];
-            const existing = new Set([state.name, ...allFriendNames()]);
+            const clientId = d.clientId;
+            if (!clientId) {
+              c.send({ type: "NAME_TAKEN" });
+              return setTimeout(() => c.close(), 150);
+            }
+            const previous = state.guestClients[clientId];
+            const existing = new Set([
+              state.name,
+              ...Object.entries(state.guestClients)
+                .filter(([id]) => id !== clientId)
+                .flatMap(([, session]) => session.names || [])
+            ]);
             if (incoming.some((n) => existing.has(n))) {
               c.send({ type: "NAME_TAKEN" });
               return setTimeout(() => c.close(), 150);
             }
+            if (previous?.peerId) {
+              delete state.guests[previous.peerId];
+              const oldConn = conns.find((x) => x.peer === previous.peerId);
+              if (oldConn && oldConn !== c) oldConn.close();
+            }
             state.guests[c.peer] = incoming;
+            state.guestClients[clientId] = { peerId: c.peer, names: incoming };
             save(); renderHostStats();
             c.send(syncData());
             toast(`${incoming.join("、")} 加入房間`);
+          } else if (d.type === "LEAVE") {
+            const session = state.guestClients[d.clientId];
+            if (session?.peerId === c.peer) delete state.guestClients[d.clientId];
+            delete state.guests[c.peer];
+            save(); renderHostStats();
           } else if (d.type === "NEAR") {
             toast(`提醒：${d.name} 差一個號碼連線！`);
           } else if (d.type === "WIN") {
             broadcast(d); showWin(d);
           }
         });
-        c.on("close", () => { delete state.guests[c.peer]; conns = conns.filter((x) => x !== c); save(); renderHostStats(); });
+        c.on("close", () => {
+          delete state.guests[c.peer];
+          Object.keys(state.guestClients).forEach((id) => {
+            if (state.guestClients[id]?.peerId === c.peer) {
+              state.guestClients[id].peerId = null;
+            }
+          });
+          conns = conns.filter((x) => x !== c);
+          save(); renderHostStats();
+        });
       });
       peer.on("error", (err) => {
         if (!restore && err.type === "unavailable-id") { peer.destroy(); bindHostPeer(); }
@@ -303,13 +342,18 @@
       joinNames = state.cards.map((c) => c.owner);
     }
 
+    guestClientId = sessionStorage.getItem("BINGO_CLIENT_ID");
+    if (!guestClientId) {
+      guestClientId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      sessionStorage.setItem("BINGO_CLIENT_ID", guestClientId);
+    }
     peer = new Peer();
     const connectHost = () => {
       if (hostConn?.open) return;
       hostConn = peer.connect(state.roomId, { reliable: true });
       hostConn.on("open", () => {
         $("dot").classList.remove("off");
-        hostConn.send({ type: "JOIN", names: joinNames });
+        hostConn.send({ type: "JOIN", names: joinNames, clientId: guestClientId });
       });
       hostConn.on("data", (d) => {
         if (d.type === "NAME_TAKEN") {
@@ -336,11 +380,6 @@
   $("joinBtn").onclick = () => startGuest(false);
   $("qrToggleBtn").onclick = () => $("qrBox").classList.toggle("hidden");
   $("winCloseBtn").onclick = () => $("winModal").classList.remove("open");
-
-  document.querySelectorAll(".all-nums-btn").forEach((b) => {
-    b.onclick = () => { renderChips($("allNumsBox"), state.drawn, 0); $("allNumsModal").classList.add("open"); };
-  });
-  $("closeAllNumsBtn").onclick = () => $("allNumsModal").classList.remove("open");
 
   $("copyBtn").onclick = async () => {
     const url = new URL(location.href); url.searchParams.set("room", state.roomId);
@@ -404,3 +443,4 @@
   const qRoom = new URLSearchParams(location.search).get("room");
   if (qRoom) { $("roomInput").value = qRoom; toast("已帶入房號，請輸入暱稱加入"); }
 })();
+

@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>★賓★果★遊★戲★ v17</title>
+  <title>賓果遊戲｜開獎機 v18</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
   <header id="topBar">
-    <div class="brand">★賓★果★遊★戲★ <span class="ver">v17</span></div>
+    <div class="brand">★ 賓果遊戲 <span class="ver">v18</span></div>
     <button type="button" id="fsBtn" class="btn-sm btn-blue">全螢幕</button>
   </header>
 
@@ -75,11 +75,11 @@
         <button type="button" class="tab" data-tab="cardView">我的賓果卡</button>
       </div>
 
-      <!-- 主持人：上下排版（上：美化抽獎機／下：已開出號碼） -->
+      <!-- 主持人：上下排版（上：開獎機／下：已開出號碼） -->
       <div id="machineView" class="hidden">
         <div class="card machine-stage">
           <div class="row-between" style="width:100%;margin-bottom:8px">
-            <span class="stage-title">豪華開獎機</span>
+            <span class="stage-title">開獎機</span>
             <span class="remain-pill" id="remainText">剩餘 50 球</span>
           </div>
 
@@ -96,7 +96,7 @@
           </div>
 
           <div class="arcade-row">
-            <button type="button" id="drawBtn" class="arcade blue">抽獎</button>
+            <button type="button" id="drawBtn" class="arcade blue">開獎</button>
             <button type="button" id="newRoundBtn" class="arcade red">開新局</button>
           </div>
         </div>
@@ -104,7 +104,7 @@
         <div class="card">
           <div class="row-between" style="margin-bottom:6px">
             <span class="bold">已開出號碼（<span id="drawnCount">0</span>）</span>
-            <button type="button" class="btn-sm btn-line all-nums-btn">全部號碼</button>
+            
           </div>
           <div id="drawnList" class="chips-inline"><span class="muted">尚未開出</span></div>
         </div>
@@ -131,7 +131,7 @@
         <div id="guestDrawnCard" class="card hidden">
           <div class="row-between" style="margin-bottom:6px">
             <span class="bold">已開出（<span id="gDrawnCount">0</span>）｜最新：<b id="gLatest" class="gold-text">-</b></span>
-            <button type="button" class="btn-sm btn-line all-nums-btn">全部號碼</button>
+            
           </div>
           <div id="gDrawnList" class="chips-inline"><span class="muted">尚未開出</span></div>
         </div>
@@ -165,15 +165,7 @@
     </div>
   </div>
 
-  <!-- 全部已開號碼檢視 -->
-  <div id="allNumsModal" class="modal">
-    <div class="modal-box">
-      <h3>全部已開出號碼（最新在最前）</h3>
-      <div id="allNumsBox" class="chips-wrap"></div>
-      <button type="button" id="closeAllNumsBtn" class="btn btn-blue" style="margin-top:12px">關閉</button>
-    </div>
-  </div>
-
   <script src="app.js"></script>
 </body>
 </html>
+
