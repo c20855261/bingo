@@ -1,4 +1,7 @@
 
+<escape>// Bingo app.js
+// Version: v18.4
+// Host refresh keeps previously joined players visible as online until reconnect or recovery expiry.
 (() => {
   const KEY = "BINGO_V17_STATE";
   const RECOVERY_MS = 15 * 60 * 1000;
@@ -27,7 +30,6 @@
 
   const recoveryKey = (roomId) => `BINGO_RECOVERY_${roomId}`;
   const clientKey = (roomId) => `BINGO_CLIENT_ID_${roomId}`;
-
   const save = () => {
     if (!state.role || !state.roomId) return;
     sessionStorage.setItem(KEY, JSON.stringify(state));
@@ -272,14 +274,23 @@
     renderAll();
   };
 
+  // 主持人刷新：保留玩家清單，直到重新連線或恢復期限到期
   const startHost = (restore = false) => {
     if (restore) {
       state.guests = {};
       state.guestClients = state.guestClients || {};
-      Object.values(state.guestClients).forEach((session) => {
+      const now = Date.now();
+      Object.entries(state.guestClients).forEach(([clientId, session]) => {
+        if (session.expiresAt && session.expiresAt <= now) {
+          delete state.guestClients[clientId];
+          return;
+        }
         session.peerId = null;
-        session.offlineSince = session.offlineSince || Date.now();
-        session.expiresAt = session.expiresAt || Date.now() + RECOVERY_MS;
+        session.hostRefreshPending = true;
+        session.expiresAt = session.expiresAt || now + RECOVERY_MS;
+        if (Array.isArray(session.names) && session.names.length) {
+          state.guests[`restore:${clientId}`] = session.names;
+        }
       });
       enterGameUI();
       save();
@@ -323,7 +334,10 @@
             const now = Date.now();
             Object.keys(state.guestClients || {}).forEach((id) => {
               const session = state.guestClients[id];
-              if (session.expiresAt && session.expiresAt <= now && !session.peerId) delete state.guestClients[id];
+              if (session.expiresAt && session.expiresAt <= now && !session.peerId) {
+                delete state.guestClients[id];
+                delete state.guests[`restore:${id}`];
+              }
             });
             const previous = state.guestClients[clientId];
             const normalizeName = (name) => String(name).trim().toLocaleLowerCase();
@@ -347,10 +361,11 @@
               if (oldConn && oldConn !== c) oldConn.close();
             }
             const restoredCards = Array.isArray(d.cards) && d.cards.length ? d.cards : (previous?.cards || []);
+            delete state.guests[`restore:${clientId}`];
             state.guests[c.peer] = incoming;
             state.guestClients[clientId] = {
               peerId: c.peer, names: incoming, tabId,
-              cards: restoredCards, offlineSince: null,
+              cards: restoredCards, offlineSince: null, hostRefreshPending: false,
               expiresAt: now + RECOVERY_MS, lastSeen: now
             };
             save(); renderHostStats();
@@ -361,15 +376,18 @@
             const session = state.guestClients[d.clientId];
             if (session?.peerId === c.peer) delete state.guestClients[d.clientId];
             delete state.guests[c.peer];
+            delete state.guests[`restore:${d.clientId}`];
             save(); renderHostStats();
           } else if (d.type === "DISCONNECT") {
             const session = state.guestClients[d.clientId];
             if (session?.peerId === c.peer) {
               session.peerId = null;
+              session.hostRefreshPending = false;
               session.offlineSince = Date.now();
               session.expiresAt = Date.now() + RECOVERY_MS;
             }
             delete state.guests[c.peer];
+            delete state.guests[`restore:${d.clientId}`];
             save(); renderHostStats();
           } else if (d.type === "HEARTBEAT") {
             const session = state.guestClients[d.clientId];
@@ -434,14 +452,16 @@
         }
       });
     };
-
     bindHostPeer();
     clearInterval(hostCleanupTimer);
     hostCleanupTimer = setInterval(() => {
       const now = Date.now();
       Object.keys(state.guestClients || {}).forEach((id) => {
         const session = state.guestClients[id];
-        if (!session.peerId && session.expiresAt && session.expiresAt <= now) delete state.guestClients[id];
+        if (!session.peerId && session.expiresAt && session.expiresAt <= now) {
+          delete state.guestClients[id];
+          delete state.guests[`restore:${id}`];
+        }
       });
       save();
     }, 5000);
@@ -643,7 +663,6 @@
       }
     }
   }
-
   if (raw) {
     try {
       const saved = JSON.parse(raw);
@@ -657,4 +676,4 @@
 
   const qRoom = new URLSearchParams(location.search).get("room");
   if (qRoom) { $("roomInput").value = qRoom; toast("已帶入房號，請輸入暱稱加入"); }
-})();
+})();</escape>
