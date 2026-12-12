@@ -1,19 +1,22 @@
 
 (() => {
   const KEY = "BINGO_V17_STATE";
+  const RECOVERY_MS = 15 * 60 * 1000;
+  const CLOSE_GRACE_MS = 30 * 1000;
   const HOST_PWD = "1111";
   const $ = (id) => document.getElementById(id);
 
   const state = {
     role: null, roomId: "", name: "", maxNum: 50, size: 5, targetLines: 1,
-    drawn: [], exhausted: false, guests: {}, // guests: { peerId: [names] }
-    guestClients: {}, // guestClients: { clientId: { peerId, names } }
-    cards: [], // [{ owner, nums, marked, winCells, won }]
+    drawn: [], exhausted: false, guests: {},
+    guestClients: {},
+    cards: [],
     nearNotified: false
   };
 
   let peer = null, conns = [], hostConn = null, guestClientId = null, lastY = 0, toastT = null;
   let hostRetryTimer = null, guestRetryTimer = null, drawing = false;
+  let heartbeatTimer = null, hostCleanupTimer = null, guestTabId = null;
 
   const toast = (msg) => {
     $("toast").textContent = msg;
@@ -22,15 +25,34 @@
     toastT = setTimeout(() => $("toast").classList.remove("show"), 2600);
   };
 
-  const save = () => state.role && state.roomId && sessionStorage.setItem(KEY, JSON.stringify(state));
+  const recoveryKey = (roomId) => `BINGO_RECOVERY_${roomId}`;
+  const clientKey = (roomId) => `BINGO_CLIENT_ID_${roomId}`;
+
+  const save = () => {
+    if (!state.role || !state.roomId) return;
+    sessionStorage.setItem(KEY, JSON.stringify(state));
+    if (state.role === "guest") {
+      localStorage.setItem(recoveryKey(state.roomId), JSON.stringify({
+        state, expiresAt: Date.now() + RECOVERY_MS
+      }));
+      localStorage.setItem("BINGO_LAST_RECOVERY", recoveryKey(state.roomId));
+    }
+  };
 
   const goHome = (msg) => {
     if (state.role === "guest" && hostConn?.open && guestClientId) {
       hostConn.send({ type: "LEAVE", clientId: guestClientId });
     }
     sessionStorage.removeItem(KEY);
+    if (state.role === "guest" && state.roomId) {
+      localStorage.removeItem(recoveryKey(state.roomId));
+      localStorage.removeItem(clientKey(state.roomId));
+      if (localStorage.getItem("BINGO_LAST_RECOVERY") === recoveryKey(state.roomId)) localStorage.removeItem("BINGO_LAST_RECOVERY");
+    }
     clearTimeout(hostRetryTimer); hostRetryTimer = null;
     clearTimeout(guestRetryTimer); guestRetryTimer = null;
+    clearInterval(heartbeatTimer); heartbeatTimer = null;
+    clearInterval(hostCleanupTimer); hostCleanupTimer = null;
     if (peer) { try { peer.destroy(); } catch {} peer = null; }
     conns = []; hostConn = null;
     Object.assign(state, { role: null, roomId: "", drawn: [], exhausted: false, guests: {}, cards: [], nearNotified: false });
@@ -95,7 +117,6 @@
     return { complete, near, winSet };
   };
 
-  // 最新開出號碼置頂，所有號碼完整顯示
   const renderChips = (box, list) => {
     const show = [...list].reverse();
     box.innerHTML = show.length ? "" : `<span class="muted">尚未開出</span>`;
@@ -114,7 +135,7 @@
     $("friendCount").textContent = names.length;
     $("chipPool").textContent = names.length * 100;
     $("onlineList").innerHTML = names.length
-      ? names.map((n) => `<span class="tag">${n}</span>`).join("")
+      ? names.map((n) => { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = n; return tag.outerHTML; }).join("")
       : `<span class="muted">尚無朋友加入</span>`;
   };
 
@@ -169,13 +190,11 @@
           c.winCells = [...res.winSet];
           save(); renderCards();
 
-          // 差一個號碼達成目標連線，整局僅通知一次
           if (!state.nearNotified && !c.won && res.complete === state.targetLines - 1 && res.near) {
             state.nearNotified = true; save();
             toast("加油，差一個號碼了");
             sendNotice({ type: "NEAR", name: c.owner });
           }
-          // 自己點選把連線點滿才算中獎
           if (res.complete >= state.targetLines && !c.won) {
             c.won = true; save();
             sendNotice({ type: "WIN", name: c.owner, lines: res.complete });
@@ -217,7 +236,7 @@
   };
 
   const showWin = ({ name, lines }) => {
-    $("winTitle").textContent = `������ ${name} 連線成功！`;
+    $("winTitle").textContent = `🎉 ${name} 連線成功！`;
     $("winDesc").textContent = `已達成 ${lines} 條連線（目標 ${state.targetLines} 條）`;
     $("winModal").classList.add("open");
   };
@@ -253,12 +272,15 @@
     renderAll();
   };
 
-  // 建立房間；刷新時保留房號及玩家識別資料，Peer ID 尚未釋放時自動重試
   const startHost = (restore = false) => {
     if (restore) {
       state.guests = {};
       state.guestClients = state.guestClients || {};
-      Object.values(state.guestClients).forEach((session) => { session.peerId = null; });
+      Object.values(state.guestClients).forEach((session) => {
+        session.peerId = null;
+        session.offlineSince = session.offlineSince || Date.now();
+        session.expiresAt = session.expiresAt || Date.now() + RECOVERY_MS;
+      });
       enterGameUI();
       save();
     } else {
@@ -291,38 +313,72 @@
         conns.push(c);
         c.on("data", (d) => {
           if (d.type === "JOIN") {
-            const incoming = d.names || [];
+            const incoming = (d.names || []).map((n) => String(n).trim()).filter(Boolean);
             const clientId = d.clientId;
-            if (!clientId) {
+            const tabId = d.tabId;
+            if (!clientId || !tabId || !incoming.length) {
               c.send({ type: "NAME_TAKEN" });
               return setTimeout(() => c.close(), 150);
             }
+            const now = Date.now();
+            Object.keys(state.guestClients || {}).forEach((id) => {
+              const session = state.guestClients[id];
+              if (session.expiresAt && session.expiresAt <= now && !session.peerId) delete state.guestClients[id];
+            });
+            const previous = state.guestClients[clientId];
+            const normalizeName = (name) => String(name).trim().toLocaleLowerCase();
             const existing = new Set([
-              state.name,
+              normalizeName(state.name),
               ...Object.entries(state.guestClients || {})
                 .filter(([id]) => id !== clientId)
-                .flatMap(([, session]) => session.names || [])
+                .flatMap(([, session]) => (session.names || []).map(normalizeName))
             ]);
-            if (incoming.some((n) => existing.has(n))) {
+            if (incoming.some((n) => existing.has(normalizeName(n)))) {
               c.send({ type: "NAME_TAKEN" });
               return setTimeout(() => c.close(), 150);
             }
-            const previous = state.guestClients[clientId];
+            if (previous?.peerId && previous.peerId !== c.peer && previous.tabId !== tabId) {
+              c.send({ type: "NAME_TAKEN" });
+              return setTimeout(() => c.close(), 150);
+            }
             if (previous?.peerId && previous.peerId !== c.peer) {
               delete state.guests[previous.peerId];
               const oldConn = conns.find((x) => x.peer === previous.peerId);
               if (oldConn && oldConn !== c) oldConn.close();
             }
+            const restoredCards = Array.isArray(d.cards) && d.cards.length ? d.cards : (previous?.cards || []);
             state.guests[c.peer] = incoming;
-            state.guestClients[clientId] = { peerId: c.peer, names: incoming };
+            state.guestClients[clientId] = {
+              peerId: c.peer, names: incoming, tabId,
+              cards: restoredCards, offlineSince: null,
+              expiresAt: now + RECOVERY_MS, lastSeen: now
+            };
             save(); renderHostStats();
             c.send(syncData());
+            if (restoredCards.length) c.send({ type: "RESTORE_CARDS", cards: restoredCards });
             toast(`${incoming.join("、")} 加入房間`);
           } else if (d.type === "LEAVE") {
             const session = state.guestClients[d.clientId];
             if (session?.peerId === c.peer) delete state.guestClients[d.clientId];
             delete state.guests[c.peer];
             save(); renderHostStats();
+          } else if (d.type === "DISCONNECT") {
+            const session = state.guestClients[d.clientId];
+            if (session?.peerId === c.peer) {
+              session.peerId = null;
+              session.offlineSince = Date.now();
+              session.expiresAt = Date.now() + RECOVERY_MS;
+            }
+            delete state.guests[c.peer];
+            save(); renderHostStats();
+          } else if (d.type === "HEARTBEAT") {
+            const session = state.guestClients[d.clientId];
+            if (session?.peerId === c.peer) {
+              session.lastSeen = Date.now();
+              session.expiresAt = Date.now() + RECOVERY_MS;
+              if (Array.isArray(d.cards) && d.cards.length) session.cards = d.cards;
+              save();
+            }
           } else if (d.type === "NEAR") {
             toast(`提醒：${d.name} 差一個號碼連線！`);
           } else if (d.type === "WIN") {
@@ -330,10 +386,21 @@
           }
         });
         c.on("close", () => {
-          delete state.guests[c.peer];
-          Object.keys(state.guestClients || {}).forEach((id) => {
-            if (state.guestClients[id]?.peerId === c.peer) {
-              state.guestClients[id].peerId = null;
+          const now = Date.now();
+          Object.values(state.guestClients || {}).forEach((session) => {
+            if (session.peerId === c.peer) {
+              session.peerId = null;
+              session.offlineSince = session.offlineSince || now;
+              session.expiresAt = now + RECOVERY_MS;
+              setTimeout(() => {
+                if (!session.peerId && session.offlineSince && Date.now() - session.offlineSince >= CLOSE_GRACE_MS) {
+                  Object.keys(state.guests).forEach((peerId) => {
+                    if (state.guests[peerId] === session.names) delete state.guests[peerId];
+                  });
+                  renderHostStats();
+                }
+                save();
+              }, CLOSE_GRACE_MS);
             }
           });
           conns = conns.filter((x) => x !== c);
@@ -367,10 +434,19 @@
         }
       });
     };
+
     bindHostPeer();
+    clearInterval(hostCleanupTimer);
+    hostCleanupTimer = setInterval(() => {
+      const now = Date.now();
+      Object.keys(state.guestClients || {}).forEach((id) => {
+        const session = state.guestClients[id];
+        if (!session.peerId && session.expiresAt && session.expiresAt <= now) delete state.guestClients[id];
+      });
+      save();
+    }, 5000);
   };
 
-  // 加入房間；刷新時先保留遊戲畫面，Host 尚未上線則持續重試
   const startGuest = (restore = false) => {
     let joinNames = [];
     if (!restore) {
@@ -388,10 +464,15 @@
       enterGameUI();
     }
 
-    guestClientId = sessionStorage.getItem("BINGO_CLIENT_ID");
+    guestClientId = localStorage.getItem(clientKey(state.roomId)) || sessionStorage.getItem("BINGO_CLIENT_ID");
     if (!guestClientId) {
       guestClientId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-      sessionStorage.setItem("BINGO_CLIENT_ID", guestClientId);
+    }
+    localStorage.setItem(clientKey(state.roomId), guestClientId);
+    guestTabId = sessionStorage.getItem("BINGO_TAB_ID");
+    if (!guestTabId) {
+      guestTabId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      sessionStorage.setItem("BINGO_TAB_ID", guestTabId);
     }
     if (peer) { try { peer.destroy(); } catch {} }
     peer = new Peer();
@@ -412,7 +493,14 @@
       conn.on("open", () => {
         if (hostConn !== conn) return;
         $("dot").classList.remove("off");
-        conn.send({ type: "JOIN", names: joinNames, clientId: guestClientId });
+        conn.send({ type: "JOIN", names: joinNames, clientId: guestClientId, tabId: guestTabId, cards: state.cards });
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if (hostConn === conn && conn.open) {
+            conn.send({ type: "HEARTBEAT", clientId: guestClientId, cards: state.cards });
+            save();
+          }
+        }, 20000);
       });
       conn.on("data", (d) => {
         if (d.type === "NAME_TAKEN") {
@@ -423,19 +511,25 @@
           if (!state.cards.length) makeDeck(joinNames);
           save(); renderAll();
           if (state.drawn.length > prevLen) checkTiredPlayers();
+        } else if (d.type === "RESTORE_CARDS") {
+          if (Array.isArray(d.cards) && d.cards.length) {
+            state.cards = d.cards;
+            save(); renderCards();
+          }
         } else if (d.type === "ROOM_CLOSED") {
-          toast("主持人已關閉房間");
-          $("dot").classList.add("off");
+          goHome("主持人已關閉房間，無法恢復原房間");
         } else if (d.type === "WIN") {
           showWin(d);
         }
       });
       conn.on("close", () => {
+        clearInterval(heartbeatTimer); heartbeatTimer = null;
         if (hostConn === conn) hostConn = null;
         $("dot").classList.add("off");
         scheduleGuestReconnect();
       });
       conn.on("error", () => {
+        clearInterval(heartbeatTimer); heartbeatTimer = null;
         if (hostConn === conn) hostConn = null;
         $("dot").classList.add("off");
         scheduleGuestReconnect();
@@ -454,7 +548,15 @@
     });
   };
 
-  // 事件綁定
+  window.addEventListener("pagehide", () => {
+    if (state.role === "guest" && state.roomId && guestClientId) {
+      save();
+      if (hostConn?.open) {
+        try { hostConn.send({ type: "DISCONNECT", clientId: guestClientId }); } catch {}
+      }
+    }
+  });
+
   $("createBtn").onclick = () => startHost(false);
   $("joinBtn").onclick = () => startGuest(false);
   $("qrToggleBtn").onclick = () => $("qrBox").classList.toggle("hidden");
@@ -521,8 +623,27 @@
     goHome("已退出遊戲");
   };
 
-  // 重整恢復
-  const raw = sessionStorage.getItem(KEY);
+  let raw = sessionStorage.getItem(KEY);
+  if (!raw) {
+    const lastRecovery = localStorage.getItem("BINGO_LAST_RECOVERY");
+    if (lastRecovery) {
+      const recovered = localStorage.getItem(lastRecovery);
+      if (recovered) {
+        try {
+          const item = JSON.parse(recovered);
+          if (item?.expiresAt > Date.now() && item?.state?.role === "guest") raw = JSON.stringify(item.state);
+          else {
+            localStorage.removeItem(lastRecovery);
+            localStorage.removeItem("BINGO_LAST_RECOVERY");
+          }
+        } catch {
+          localStorage.removeItem(lastRecovery);
+          localStorage.removeItem("BINGO_LAST_RECOVERY");
+        }
+      }
+    }
+  }
+
   if (raw) {
     try {
       const saved = JSON.parse(raw);
@@ -537,4 +658,3 @@
   const qRoom = new URLSearchParams(location.search).get("room");
   if (qRoom) { $("roomInput").value = qRoom; toast("已帶入房號，請輸入暱稱加入"); }
 })();
-
