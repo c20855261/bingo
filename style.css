@@ -38,6 +38,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .host-stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; font-size: .9rem; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tag { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 3px 9px; border-radius: 999px; font-size: .82rem; font-weight: 700; }
+.tag.offline { background: #f3f4f6; color: #6b7280; border-color: #d1d5db; }
 
 .qr-box { margin-top: 10px; padding: 10px; background: #f9fafb; border: 1px dashed #9ca3af; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 #qrcode { background: #fff; padding: 6px; border-radius: 8px; }
@@ -46,7 +47,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .tab { height: 42px; border-radius: 10px; border: 2px solid #d1d5db; background: #fff; font-weight: 800; cursor: pointer; }
 .tab.active { background: #111827; color: #fff; border-color: #111827; }
 
-/* 美化開獎機舞台 */
+/* 開獎機舞台 */
 .machine-stage {
   position: relative; overflow: hidden; padding: 22px 18px;
   border: 1px solid #9a6b1d; border-radius: 20px; color: #fff;
