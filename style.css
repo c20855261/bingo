@@ -6,7 +6,7 @@ header.hide-bar { transform: translateY(-100%); }
 .brand { font-weight: 800; font-size: 1.02rem; letter-spacing: 1px; }
 .ver { font-size: .75rem; background: #374151; padding: 2px 6px; border-radius: 6px; }
 
-.wrap { max-width: 460px; margin: 0 auto; padding: 10px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 10px; }
 .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .hidden { display: none !important; }
 .bold { font-weight: 800; }
@@ -46,35 +46,41 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .tab { height: 42px; border-radius: 10px; border: 2px solid #d1d5db; background: #fff; font-weight: 800; cursor: pointer; }
 .tab.active { background: #111827; color: #fff; border-color: #111827; }
 
-/* 美化抽獎機舞台 */
-.machine-stage { background: linear-gradient(165deg, #1e293b 0%, #0f172a 100%); color: #fff; display: flex; flex-direction: column; align-items: center; border: 2px solid #334155; }
-.stage-title { font-weight: 900; font-size: 1rem; color: #fbbf24; letter-spacing: 1px; }
-.remain-pill { background: rgba(255,255,255,.14); padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
-.lottery-rig { display: flex; flex-direction: column; align-items: center; margin: 4px 0 10px; }
-.dome-ring { padding: 6px; border-radius: 50%; background: linear-gradient(135deg, #fcd34d, #b45309); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
-.dome { width: 164px; height: 164px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, rgba(255,255,255,.95), rgba(226,232,240,.85) 70%, rgba(148,163,184,.9)); position: relative; overflow: hidden; box-shadow: inset 0 -10px 18px rgba(0,0,0,.22); }
-.mini-ball { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fef3c7, #d97706); border: 1px solid #92400e; color: #111827; font-size: .64rem; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+/* 美化開獎機舞台 */
+.machine-stage {
+  position: relative; overflow: hidden; padding: 22px 18px;
+  border: 1px solid #9a6b1d; border-radius: 20px; color: #fff;
+  display: flex; flex-direction: column; align-items: center;
+  background: radial-gradient(ellipse at 50% 28%, rgba(180,130,45,.24), transparent 48%), linear-gradient(145deg, #202633 0%, #090d15 72%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 12px 28px rgba(0,0,0,.22);
+}
+.machine-stage::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(245,190,80,.18); border-radius: 14px; pointer-events: none; }
+.stage-title { font-weight: 900; color: #f7d47b; font-size: 1.12rem; letter-spacing: 3px; }
+.remain-pill { color: #f8e7bd; background: rgba(218,169,76,.14); border: 1px solid rgba(245,190,80,.35); padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.lottery-rig { display: flex; flex-direction: column; align-items: center; margin: 14px 0 16px; }
+.dome-ring { padding: 8px; border-radius: 50%; background: linear-gradient(135deg, #fff0a8, #c58a27 38%, #68400e 70%, #f4cf70); box-shadow: 0 0 0 3px rgba(245,190,80,.12), 0 12px 30px rgba(0,0,0,.55); }
+.dome { width: 190px; height: 190px; border-radius: 50%; border: 2px solid rgba(255,255,255,.72); background: radial-gradient(circle at 28% 18%, rgba(255,255,255,.96), rgba(220,231,241,.82) 34%, rgba(127,151,174,.8) 72%, rgba(44,57,75,.95)); position: relative; overflow: hidden; box-shadow: inset 0 0 24px rgba(255,255,255,.48), inset 0 -18px 24px rgba(12,20,34,.28); }
+.mini-ball { position: absolute; width: 25px; height: 25px; border-radius: 50%; border: 1px solid #9a6413; background: radial-gradient(circle at 30% 25%, #fff9dc, #f4c24d 58%, #a65c08); color: #111827; font-size: .64rem; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,.25); }
 .dome.spin .mini-ball { animation: spinBall .28s infinite alternate ease-in-out; }
 @keyframes spinBall { 0% { transform: translate(0,0) rotate(0deg); } 100% { transform: translate(12px,-18px) rotate(180deg); } }
 
-.pedestal { width: 196px; margin-top: -12px; z-index: 2; background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); border-radius: 14px; padding: 8px 12px; border: 2px solid #fde68a; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
-.chute { display: flex; align-items: center; justify-content: space-between; background: #111827; border-radius: 10px; padding: 6px 12px; }
-.chute-label { font-size: .84rem; font-weight: 800; color: #fde68a; }
-.latest-ball { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fffbeb, #fbbf24 72%, #b45309); border: 2.5px solid #fff; color: #111827; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 900; box-shadow: 0 0 12px rgba(251,191,36,.7); }
+.pedestal { width: 220px; margin-top: -14px; z-index: 2; padding: 10px; border-radius: 14px; border: 2px solid #f8dc8a; background: linear-gradient(110deg, #70400d, #e0a52f 28%, #9c5b12 68%, #f4ca61); box-shadow: 0 10px 18px rgba(0,0,0,.48); }
+.chute { display: flex; align-items: center; justify-content: space-between; background: #111827; border-radius: 10px; padding: 7px 12px; border: 1px solid rgba(255,220,140,.24); }
+.chute-label { font-size: .84rem; font-weight: 800; color: #f5d78b; letter-spacing: 1px; }
+.latest-ball { width: 52px; height: 52px; border-radius: 50%; color: #5c3508; background: radial-gradient(circle at 30% 24%, #fffdf0, #f9d66d 54%, #bd7912); border: 3px solid #fff1bd; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 900; box-shadow: 0 0 0 3px rgba(255,220,130,.16), 0 0 22px rgba(255,190,55,.65); }
 
-.arcade-row { display: flex; gap: 22px; margin-top: 6px; }
-.arcade { width: 76px; height: 76px; border-radius: 50%; border: 3px solid rgba(255,255,255,.5); color: #fff; font-weight: 900; font-size: .96rem; cursor: pointer; box-shadow: 0 5px 0 #020617; }
-.arcade:active { transform: translateY(3px); box-shadow: 0 2px 0 #020617; }
-.arcade.blue { background: radial-gradient(circle at 35% 25%, #60a5fa, #1d4ed8); }
-.arcade.red { background: radial-gradient(circle at 35% 25%, #f87171, #dc2626); }
+.arcade-row { display: flex; gap: 28px; margin-top: 12px; }
+.arcade { width: 82px; height: 82px; border-radius: 50%; border: 3px solid #f5dfb0; color: #fff; font-weight: 900; font-size: .96rem; cursor: pointer; box-shadow: 0 6px 0 #080b12, 0 8px 16px rgba(0,0,0,.35); }
+.arcade:active { transform: translateY(3px); box-shadow: 0 2px 0 #080b12; }
+.arcade.blue { background: radial-gradient(circle at 35% 25%, #7cc4ff, #1d4ed8 72%); }
+.arcade.red { background: radial-gradient(circle at 35% 25%, #ffaaa0, #b91c1c 72%); }
 
-/* 單行固定最新已開號碼（最新在最左，免下拉） */
-.chips-inline { display: flex; align-items: center; gap: 6px; overflow: hidden; height: 36px; }
-.chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; max-height: 240px; overflow-y: auto; justify-content: center; margin-top: 8px; }
-.chip { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: #e5e7eb; font-weight: 800; font-size: .86rem; display: inline-flex; align-items: center; justify-content: center; }
-.chip.first { background: #f59e0b; border: 2px solid #92400e; color: #111827; }
+/* 已開號碼（最新在最左，往右增加） */
+.chips-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; width: 100%; min-height: 36px; padding: 4px 0; }
+.chip { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #d1d5db; background: #f1f5f9; font-weight: 800; font-size: .86rem; display: inline-flex; align-items: center; justify-content: center; }
+.chip.first { color: #231504; border: 2px solid #a16207; background: linear-gradient(145deg, #fde68a, #f59e0b); box-shadow: 0 2px 7px rgba(180,120,20,.25); }
 
-/* 賓果卡：嚴格固定尺寸防止手機點擊變形 */
+/* 賓果卡：固定尺寸防手機點擊變形 */
 .owner-tag { text-align: center; font-size: .88rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; border-radius: 8px; padding: 5px; margin-bottom: 8px; }
 .grid { display: grid; width: 100%; aspect-ratio: 1 / 1; border: 3px solid #111827; background: #111827; gap: 2px; }
 .cell { background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; cursor: pointer; position: relative; overflow: hidden; min-width: 0; min-height: 0; line-height: 1; user-select: none; }
@@ -90,101 +96,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .modal.open { display: flex; }
 .modal-box { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 340px; text-align: center; }
 
-
-/* v18：完整號碼展開與精簡豪華開獎機 */
-.wrap { max-width: 760px; }
-.machine-stage {
-  position: relative;
-  overflow: hidden;
-  padding: 22px 18px;
-  border: 1px solid #9a6b1d;
-  border-radius: 20px;
-  background:
-    radial-gradient(ellipse at 50% 28%, rgba(180,130,45,.24), transparent 48%),
-    linear-gradient(145deg, #202633 0%, #090d15 72%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 12px 28px rgba(0,0,0,.22);
-}
-.machine-stage::before {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border: 1px solid rgba(245,190,80,.18);
-  border-radius: 14px;
-  pointer-events: none;
-}
-.stage-title { color: #f7d47b; font-size: 1.12rem; letter-spacing: 3px; }
-.remain-pill {
-  color: #f8e7bd;
-  background: rgba(218,169,76,.14);
-  border: 1px solid rgba(245,190,80,.35);
-}
-.lottery-rig { margin: 14px 0 16px; }
-.dome-ring {
-  padding: 8px;
-  background: linear-gradient(135deg, #fff0a8, #c58a27 38%, #68400e 70%, #f4cf70);
-  box-shadow: 0 0 0 3px rgba(245,190,80,.12), 0 12px 30px rgba(0,0,0,.55);
-}
-.dome {
-  width: 190px;
-  height: 190px;
-  border: 2px solid rgba(255,255,255,.72);
-  background:
-    radial-gradient(circle at 28% 18%, rgba(255,255,255,.96), rgba(220,231,241,.82) 34%, rgba(127,151,174,.8) 72%, rgba(44,57,75,.95));
-  box-shadow: inset 0 0 24px rgba(255,255,255,.48), inset 0 -18px 24px rgba(12,20,34,.28);
-}
-.mini-ball {
-  width: 25px;
-  height: 25px;
-  border: 1px solid #9a6413;
-  background: radial-gradient(circle at 30% 25%, #fff9dc, #f4c24d 58%, #a65c08);
-  box-shadow: 0 2px 4px rgba(0,0,0,.25);
-}
-.pedestal {
-  width: 220px;
-  margin-top: -14px;
-  padding: 10px;
-  border: 2px solid #f8dc8a;
-  background: linear-gradient(110deg, #70400d, #e0a52f 28%, #9c5b12 68%, #f4ca61);
-  box-shadow: 0 10px 18px rgba(0,0,0,.48);
-}
-.chute { padding: 7px 12px; border: 1px solid rgba(255,220,140,.24); }
-.chute-label { color: #f5d78b; letter-spacing: 1px; }
-.latest-ball {
-  color: #5c3508;
-  background: radial-gradient(circle at 30% 24%, #fffdf0, #f9d66d 54%, #bd7912);
-  border: 3px solid #fff1bd;
-  box-shadow: 0 0 0 3px rgba(255,220,130,.16), 0 0 22px rgba(255,190,55,.65);
-}
-.arcade-row { gap: 28px; margin-top: 12px; }
-.arcade { width: 82px; height: 82px; border: 3px solid #f5dfb0; box-shadow: 0 6px 0 #080b12, 0 8px 16px rgba(0,0,0,.35); }
-.arcade.blue { background: radial-gradient(circle at 35% 25%, #7cc4ff, #1d4ed8 72%); }
-.arcade.red { background: radial-gradient(circle at 35% 25%, #ffaaa0, #b91c1c 72%); }
-
-/* 所有已開號碼直接換行顯示，不截斷、不使用額外視窗 */
-.chips-inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  height: auto;
-  min-height: 36px;
-  overflow: visible;
-  padding: 4px 0;
-}
-.chip {
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  border: 1px solid #d1d5db;
-  background: #f1f5f9;
-}
-.chip.first {
-  color: #231504;
-  border: 2px solid #a16207;
-  background: linear-gradient(145deg, #fde68a, #f59e0b);
-  box-shadow: 0 2px 7px rgba(180,120,20,.25);
-}
 @media (max-width: 520px) {
   .wrap { padding: 8px; }
   .machine-stage { padding: 18px 12px; }
@@ -192,4 +103,3 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .pedestal { width: 204px; }
   .chip { flex-basis: 31px; width: 31px; height: 31px; font-size: .82rem; }
 }
-
